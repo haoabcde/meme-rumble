@@ -125,6 +125,7 @@ const customTime = element<HTMLButtonElement>('custom-time');
 const timeDialog = element<HTMLDialogElement>('time-dialog');
 const cpuDifficulty = element<HTMLSelectElement>('cpu-difficulty');
 const roundWins = element<HTMLSelectElement>('round-wins');
+const mapFormat = element<HTMLSelectElement>('map-format');
 const fillTrainingEnergy = element('fill-training-energy');
 const trainingGround = element('training-ground');
 const trainingBest = element('training-best');
@@ -341,7 +342,7 @@ function syncOnlineLobby(packet: OnlineLobby) {
     arenaIndex = arena;
     show(next);
     if (next === 'roster') seatButtons[onlineSeat].focus();
-    else if (onlineSeat === 0) mapButtons[arenaIndex].focus();
+    else (onlineSeat === 0 ? mapButtons[arenaIndex] : routeToggle).focus();
   } else if (next === 'roster') {
     stage.dataset.format = onlineFormat;
     text(screens.roster.querySelector<HTMLElement>('[data-mode-name]')!, modeTitle());
@@ -808,7 +809,7 @@ function footer() {
         ? '　　P2 ' + keyHint(preferences, 1, ['left', 'right', 'up', 'down'], ' ') + ' 移动 · ' +
           keyHint(preferences, 1, ['A']) + ' 确认' + (relaySelected() ? ' · ' + keyHint(preferences, 1, ['B']) + ' 切换首发/后援' : '') : '')
     : screen === 'maps' && mode === 'online' && onlineSeat !== 0 ? '等待房主选择地图和规则'
-    : screen === 'maps' ? keyHint(preferences, 0, ['left', 'right', 'up', 'down'], ' ') + ' 换图 · ' + confirmKey + ' 进场 · ' + backKey + ' 返回'
+    : screen === 'maps' ? keyHint(preferences, 0, ['left', 'right', 'up', 'down'], ' ') + ' 换图 · ' + (mode === 'training' ? '' : 'Tab 规则 · ') + confirmKey + ' 进场 · ' + backKey + ' 返回'
     : screen === 'menu' ? upDown + ' 选模式 · ' + confirmKey + ' 确认'
     : screen === 'title' ? confirmKey + ' 进入游戏'
     : screen === 'result' && mode === 'online' ? confirmKey + ' 返回房间 · ' + backKey + ' / Esc 返回房间'
@@ -888,7 +889,9 @@ function show(next: Screen) {
     element('training-rule').hidden = mode !== 'training';
     element('round-wins-rule').hidden = relaySelected();
     element('cpu-rule').hidden = mode !== 'cpu';
-    roundWins.disabled = (mode === 'online' && onlineSeat !== 0) || relaySelected();
+    mapFormat.value = relaySelected() ? 'relay' : 'standard';
+    mapFormat.disabled = mode === 'online' && onlineSeat !== 0;
+    roundWins.disabled = mapFormat.disabled || relaySelected();
     renderTimeChoices();
     element('relay-rules').hidden = !relaySelected();
     text(element('round-limit-label'), relaySelected() ? '单场时限' : '回合时限');
@@ -1103,6 +1106,7 @@ function selectArena(index: number) {
   const waitingForHost = mode === 'online' && onlineSeat !== 0;
   for (const [id, button] of mapButtons.entries()) {
     button.disabled = waitingForHost;
+    button.tabIndex = index === id ? 0 : -1;
     button.setAttribute('aria-pressed', String(index === id));
   }
   element<HTMLButtonElement>('start').disabled = waitingForHost;
@@ -1424,10 +1428,14 @@ for (const seat of seats) {
   });
 }
 
-element<HTMLSelectElement>('roster-format').addEventListener('change', event => {
-  const next = (event.target as HTMLSelectElement).value as BattleFormat;
+function changeLineupFormat(next: BattleFormat) {
   if (mode === 'online') {
-    if (onlineSeat === 0) onlineRoom.setFormat(next);
+    if (onlineSeat !== 0 || next === onlineFormat) return;
+    if (screen === 'maps') {
+      confirmed[onlineSeat] = false;
+      sendOnlineSelection(onlineSeat);
+    }
+    onlineRoom.setFormat(next);
     return;
   }
   if (next === format) return;
@@ -1440,19 +1448,25 @@ element<HTMLSelectElement>('roster-format').addEventListener('change', event => 
   activeSlots.fill(0);
   confirmed.fill(false);
   setBattleFormat(next);
-  show('roster');
-});
+  go('roster');
+}
+for (const selector of [element<HTMLSelectElement>('roster-format'), mapFormat]) {
+  selector.addEventListener('change', () => changeLineupFormat(selector.value as BattleFormat));
+}
+
 function renderTimeChoices() {
   const readOnly = mode === 'online' && onlineSeat !== 0;
   const preset = timePresets.find(button => Number(button.dataset.seconds) === roundSeconds);
   for (const button of timePresets) {
     button.setAttribute('aria-pressed', String(button === preset));
     button.disabled = readOnly;
+    button.tabIndex = button === preset ? 0 : -1;
   }
+  customTime.tabIndex = preset ? -1 : 0;
   customTime.disabled = readOnly;
   customTime.setAttribute('aria-pressed', String(!preset));
   customTime.setAttribute('aria-label', preset ? '自定义时限' : '自定义时限，' + roundSeconds + ' 秒');
-  text(customTime, preset ? '自定义' : roundSeconds + '秒 · 自定');
+  text(customTime, preset ? '自定义' : roundSeconds + (readOnly ? '秒' : '秒 · 自定'));
 }
 
 function syncMatchRules() {
@@ -1618,7 +1632,9 @@ function navigationKey(event: KeyboardEvent) {
   const focusedMap = mapButtons.indexOf(focused as HTMLButtonElement);
   if (direction && screen === 'maps' && focused instanceof HTMLButtonElement && focused.closest('.time-presets')) {
     const choices = [...timePresets, customTime];
-    choices[(choices.indexOf(focused) + direction + choices.length) % choices.length].focus();
+    const next = choices[(choices.indexOf(focused) + direction + choices.length) % choices.length];
+    choices.forEach(button => { button.tabIndex = button === next ? 0 : -1; });
+    next.focus();
   } else if (direction && (screen === 'menu' || screen === 'pause' || screen === 'result')) {
     const choices = screen === 'menu' ? modeButtons :
       Array.from(screens[screen].querySelectorAll<HTMLButtonElement>('button:not([disabled]):not([hidden])'));

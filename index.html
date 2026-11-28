@@ -291,26 +291,29 @@
           <div id="arena-choices" class="map-grid" role="group" aria-label="地图名单"></div>
         </div>
         <footer class="screen-footer">
-          <button class="subtle" data-go="roster" type="button">返回选角</button>
-          <div id="map-rules" class="map-rules">
-            <div class="time-rule" role="group" aria-labelledby="round-limit-label">
+          <div id="map-rules" class="map-rules" role="group" aria-label="对战规则">
+            <label class="rule-field format-rule"><span>赛制</span><select id="map-format" aria-label="对战赛制（切换后重新确认阵容）"><option value="standard">1V1 标准</option><option value="relay">2V2 车轮战</option></select></label>
+            <div class="rule-field time-rule" role="group" aria-labelledby="round-limit-label">
               <span id="round-limit-label">回合时限</span>
               <div class="time-presets">
                 <button type="button" data-seconds="30" aria-pressed="false">30秒</button>
-                <button type="button" data-seconds="60" aria-pressed="true">60秒</button>
+                <button type="button" data-seconds="60" aria-pressed="true">1分</button>
                 <button type="button" data-seconds="90" aria-pressed="false">90秒</button>
-                <button type="button" data-seconds="120" aria-pressed="false">120秒</button>
-                <button type="button" data-seconds="180" aria-pressed="false">180秒</button>
-                <button type="button" data-seconds="300" aria-pressed="false">300秒</button>
+                <button type="button" data-seconds="120" aria-pressed="false">2分</button>
+                <button type="button" data-seconds="180" aria-pressed="false">3分</button>
+                <button type="button" data-seconds="300" aria-pressed="false">5分</button>
                 <button type="button" id="custom-time" aria-haspopup="dialog" aria-controls="time-dialog" aria-label="自定义时限" aria-pressed="false">自定义</button>
               </div>
             </div>
-            <label id="cpu-rule" hidden>电脑难度 <select id="cpu-difficulty"><option value="easy">简单</option><option value="normal" selected>普通</option><option value="hard">困难</option></select></label>
-            <label id="round-wins-rule">赛制 <select id="round-wins" aria-label="整场获胜所需回合"><option value="1">一回合决胜</option><option value="2" selected>先赢两回合</option><option value="3">先赢三回合</option></select></label>
-            <p class="relay-rules" id="relay-rules" hidden>败方换人 · 胜者保留生命</p>
+            <label id="round-wins-rule" class="rule-field"><span>获胜条件</span><select id="round-wins" aria-label="整场获胜所需回合"><option value="1">先赢 1 回合</option><option value="2" selected>先赢 2 回合</option><option value="3">先赢 3 回合</option></select></label>
+            <div id="relay-rules" class="rule-field" hidden><span>获胜条件</span><strong title="败方换人，胜者保留生命">击败两名对手</strong></div>
+            <label id="cpu-rule" class="rule-field" hidden><span>电脑难度</span><select id="cpu-difficulty"><option value="easy">简单</option><option value="normal" selected>普通</option><option value="hard">困难</option></select></label>
           </div>
           <span id="training-rule" class="training-rule" hidden>自由训练 · 无时限</span>
-          <button id="start" class="primary" type="button"><span id="start-label">开始对战</span><span aria-hidden="true" class="button-launch"><svg viewBox="0 0 28 20"><use href="#ink-launch"/></svg></span></button>
+          <div class="map-actions">
+            <button id="start" class="primary" type="button"><span id="start-label">开始对战</span><span aria-hidden="true" class="button-launch"><svg viewBox="0 0 28 20"><use href="#ink-launch"/></svg></span></button>
+            <button class="subtle" data-go="roster" type="button">返回选角</button>
+          </div>
         </footer>
       </section>
 

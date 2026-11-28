@@ -13,6 +13,7 @@ import spAttackSrc from '../../assets/fighters/banana-star-platinum-attacks.png'
 import twAttackSrc from '../../assets/fighters/banana-the-world-attacks.png';
 import joArcadeSrc from '../../assets/fighters/banana-jo-arcade.webp';
 import joCombatSrc from '../../assets/fighters/banana-jo-combat.webp';
+import { bananaJoRecovery, bananaJoRecoilSupport } from './banana-jo-recovery.js';
 import joWalkSrc from '../../assets/fighters/banana-jo-walk.webp';
 import { drawCryingTears, drawTearJets } from './banana-fx.js';
 import { drawBananaWaveMotion } from './banana-wave-art.js';
@@ -1006,6 +1007,37 @@ function drawJoTile(ctx: CanvasRenderingContext2D, sheet: HTMLImageElement, cols
   ctx.drawImage(sheet, col * tile.width, row * tile.height, tile.width, tile.height,
     -tile.footX * tile.scale, -tile.footY * tile.scale, tile.width * tile.scale, tile.height * tile.scale);
   ctx.restore();
+}
+
+export function hasBananaJoRecoveryArt() {
+  return Boolean(joCombatAtlas.naturalWidth && joArcadeAtlas.naturalWidth);
+}
+
+export function drawBananaJoRecovery(ctx: CanvasRenderingContext2D, phase: 'fall' | 'down' | 'rise',
+  vy: number, gap: number, downAge: number, rise: number, reducedMotion: boolean) {
+  const { angle, squash, brace, idle } = bananaJoRecovery(phase, vy, gap, downAge, rise, reducedMotion);
+  const opacity = ctx.globalAlpha;
+  if (brace < 1) {
+    ctx.save();
+    ctx.globalAlpha = opacity * (1 - brace);
+    const support = bananaJoRecoilSupport(angle) * tile.scale;
+    ctx.translate(-Math.sin(angle) * 18, -support * squash);
+    ctx.scale(1, squash);
+    drawJoTile(ctx, joCombatAtlas, 4, 7, 0, angle);
+    ctx.restore();
+  }
+  if (brace > 0 && idle < 1) {
+    ctx.save();
+    ctx.globalAlpha = opacity * brace * (1 - idle);
+    drawJoTile(ctx, joCombatAtlas, 4, 6, 0, -.34 * (1 - rise), 1, .50 + .50 * rise);
+    ctx.restore();
+  }
+  if (idle > 0) {
+    ctx.save();
+    ctx.globalAlpha = opacity * idle;
+    drawJoTile(ctx, joArcadeAtlas, 3, 0);
+    ctx.restore();
+  }
 }
 
 let pounceGhostCanvas: HTMLCanvasElement | null = null;

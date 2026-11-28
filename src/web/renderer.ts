@@ -10,7 +10,7 @@ import { actionFor, hitRegionsFor, hurtRegionsFor, isActiveFrame, recoveryDurati
 import { summonFallFrames } from '../core/summon.js';
 import { platformAt, platformOffset } from '../core/terrain.js';
 import { turretBoosted, turretBuildTicks } from '../core/turret.js';
-import { DEFAULT_RISE_FRAMES, isAttack } from '../core/types.js';
+import { DEFAULT_KNOCKDOWN_FRAMES, DEFAULT_RISE_FRAMES, isAttack } from '../core/types.js';
 import type { ActionDefinition, ArenaDefinition, Box, CombatEvent, FighterAction, FighterState, ImpactTier, MatchConfig, MatchState, Platform, Summon } from '../core/types.js';
 import { cinematicOwner } from '../core/whale-kit.js';
 import { drawInkBackdrop, drawInkFloor, drawInkMechanism, drawInkScenery, redrawWhenBackdropReady } from './arena-ink.js';
@@ -971,6 +971,7 @@ export class Renderer {
       }
     }
     const riseFrames = recoveryDuration(config.rules.riseFrames, DEFAULT_RISE_FRAMES);
+    const downFrames = recoveryDuration(config.rules.knockdownFrames, DEFAULT_KNOCKDOWN_FRAMES);
     const drawOrder: readonly (0 | 1)[] = ts ? [ts.source === 0 ? 1 : 0, ts.source]
       : a.attack && b.hitstun ? [1, 0] : [0, 1];
     for (const seat of drawOrder) {
@@ -1101,7 +1102,8 @@ export class Renderer {
         else if (tsStruck) ctx.filter = worldGray + ' brightness(1.48)';
         else if (hurtPose && reaction && reaction.elapsed < 2) ctx.filter = 'brightness(1.45) saturate(.7)';
         if (fallingPose) {
-          drawKnockdownPose(ctx, fallingPose, height, reducedMotion);
+          const downAge = f.recovery?.phase === 'down' ? downFrames - f.recovery.remaining : downFrames;
+          drawKnockdownPose(ctx, fallingPose, height, reducedMotion, Math.max(0, ground - f.y), downAge);
         } else if (authoredPose && pose !== undefined) {
           drawPose(ctx, sheet, pose, height);
         } else if (isBanana) {
