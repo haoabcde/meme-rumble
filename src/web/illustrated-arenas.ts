@@ -199,6 +199,46 @@ function registerScene(arena: ArenaDefinition, { image, bands, shaft }: Illustra
   return canvas;
 }
 
+// Extend the sky without stretching a single image row into tall vertical streaks.
+// Reflect a short strip at native scale so the join matches every pixel, then
+// fade it into the average sky colour before the reflected details repeat.
+const skyColours = new WeakMap<HTMLImageElement, [number, number, number]>();
+function skyColour(image: HTMLImageElement): [number, number, number] {
+  const cached = skyColours.get(image);
+  if (cached) return cached;
+  const sample = document.createElement('canvas');
+  sample.width = 128; sample.height = 1;
+  const context = sample.getContext('2d')!;
+  context.drawImage(image, 0, 0, image.naturalWidth, 1, 0, 0, sample.width, 1);
+  const pixels = context.getImageData(0, 0, sample.width, 1).data;
+  const sum = [0, 0, 0];
+  for (let i = 0; i < pixels.length; i += 4) for (let c = 0; c < 3; c++) sum[c] += pixels[i + c];
+  const colour: [number, number, number] = sum.map(value => Math.round(value / sample.width)) as [number, number, number];
+  skyColours.set(image, colour);
+  return colour;
+}
+function drawSkyExtension(ctx: CanvasRenderingContext2D, image: HTMLImageElement, width: number, top: number, scaleY: number) {
+  const [r, g, b] = skyColour(image);
+  const sky = `rgb(${r},${g},${b})`;
+  const reflection = Math.min(top, 96 * scaleY);
+  const gradient = ctx.createLinearGradient(0, 0, 0, top);
+  gradient.addColorStop(0, `rgb(${Math.round(r * .75)},${Math.round(g * .8)},${Math.round(b * .9)})`);
+  gradient.addColorStop(1, sky);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, width, top);
+  ctx.save();
+  ctx.translate(0, top);
+  ctx.scale(1, -1);
+  ctx.drawImage(image, 0, 0, image.naturalWidth, reflection / scaleY, 0, 0, width, reflection);
+  ctx.restore();
+  const fade = ctx.createLinearGradient(0, top - reflection, 0, top);
+  fade.addColorStop(0, sky);
+  fade.addColorStop(.45, `rgba(${r},${g},${b},.82)`);
+  fade.addColorStop(1, `rgba(${r},${g},${b},0)`);
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, top - reflection, width, reflection);
+}
+
 export function drawIllustratedArena(ctx: CanvasRenderingContext2D, arena: ArenaDefinition) {
   const art = scenes.get(arena.id);
   if (!art?.image.naturalWidth) return false;
@@ -210,7 +250,7 @@ export function drawIllustratedArena(ctx: CanvasRenderingContext2D, arena: Arena
     // space. Do not bend individual houses or introduce mesh seams here.
     const height = art.image.naturalHeight * wholeScene.scaleY;
     const top = arena.floor - wholeScene.floorRow * wholeScene.scaleY;
-    if (top > 0) ctx.drawImage(art.image, 0, 0, art.image.naturalWidth, 1, 0, 0, arena.width, top);
+    if (top > 0) drawSkyExtension(ctx, art.image, arena.width, top, wholeScene.scaleY);
     ctx.drawImage(art.image, 0, top, arena.width, height);
     if (top + height < arena.height) {
       ctx.drawImage(art.image, 0, art.image.naturalHeight - 1, art.image.naturalWidth, 1,
