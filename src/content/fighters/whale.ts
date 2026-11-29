@@ -8,7 +8,7 @@ const voice=(clip:string)=>({frame:0,clip,channel:'voice' as const,stopOnInterru
 const tail=(stage:1|2|3):ActionDefinition=>({
  id:['common-jab','common-sweep','common-finish'][stage-1],name:['左转抽尾','右转反抽','转身上挑'][stage-1],slot:'A',posture:'ground',
  linkOnly:stage>1,startup:stage===3?8:6,active:4,recovery:stage===3?24:15,
- hitbox:{x:4,y:stage===3?-166:-112,w:150,h:stage===3?158:92},damage:45,fixedDamage:true,
+ hitbox:{x:4,y:stage===3?-166:-112,w:150,h:stage===3?158:92},damage:32,
  hitstun:stage===3?34:22,blockstun:7,guardCost:14,push:stage===3?5.5:2.6,lift:stage===3?13:0,
  stop:4,advance:24/(stage===3?8:6),chainAfter:13,
  cancelOnHit:stage===1?['common-sweep','common-launch','dash','B','C','ULT']:stage===2?['common-finish','common-launch','dash','B','C','ULT']:['dash','B','C','ULT'],
@@ -26,7 +26,7 @@ const projectile=(id:string,behavior:EntityDefinition['behavior'],spawnFrame:num
  velocity:{x:behavior==='spin'?24:behavior==='rice'?sign:0,y:0},
  lifetime:behavior==='rice'?120:behavior==='pool'?WHALE_RULES.telegraph+WHALE_RULES.ultimateHits*WHALE_RULES.hitGap+48:48,
  hitbox:behavior==='rice'?{x:-14,y:-11,w:28,h:22}:behavior==='pool'?{x:-152,y:-260,w:304,h:262}:{x:-86,y:-240,w:172,h:240},
- damage:behavior==='pool'?30:behavior==='counter'?20:30,hitstun:behavior==='rice'?0:behavior==='pool'?12:22,
+ damage:behavior==='pool'?30:behavior==='counter'?20:behavior==='spin-up'?65:behavior==='spin'?50:30,hitstun:behavior==='rice'?0:behavior==='pool'?12:22,
  blockstun:7,guardCost:behavior==='pool'?8:20,push:behavior==='rice'?0:behavior==='pool'?0:7,lift:behavior==='spin'||behavior==='spin-up'||behavior==='counter'?12:0,
  stop:behavior==='pool'?1:3,feedback:{audio:{clip:behavior==='rice'?'rice-hit':'water-hit'},color:'#8bdfff',shake:2,flash:.6},color:'#65baff'
 });

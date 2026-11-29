@@ -22,7 +22,7 @@ test('frog five-hit chain reaches the opponent after HA push on either side',()=
   for(let i=0;i<170;i++){
    if(!t.state.freeze&&linked<5&&t.caster.attack?.frame>=10){events.push(...t.press('A'));linked++;}else events.push(...t.tick());
   }
-  assert.deepEqual(events.filter(e=>e.kind==='hit'&&e.source===source).map(e=>e.amount),[28,28,32,20,50]);assert.equal(t.target.hp,842);
+  assert.deepEqual(events.filter(e=>e.kind==='hit'&&e.source===source).map(e=>e.amount),[24,22,23,13,28]);assert.equal(t.target.hp,890);
  }
 });
 test('HA pushes away on either side and its one-body radius is circular',()=>{
@@ -71,7 +71,7 @@ test('buff expires on time while feather dissolution has an independent paused, 
  t.tick();assert.equal(t.caster.ascendUntil,undefined);assert.equal(t.caster.energy,300);
  assert.deepEqual(t.caster.ascendEndVisual,{tick:2,x:t.caster.x,y:t.caster.y});
  t.caster.attack={id:'common-jab',frame:0,connected:false,landed:false};
- assert.equal(actionFor(t.config,t.state,0).damage,28);
+ assert.equal(actionFor(t.config,t.state,0).damage,24);
  t.caster.attack=null;t.state.freeze=6;const end=structuredClone(t.caster.ascendEndVisual);t.run(6);
  assert.equal(t.state.arenaFrame,2);assert.deepEqual(t.caster.ascendEndVisual,end);
  const replay=structuredClone(t.state);
@@ -156,7 +156,7 @@ test('angel takes 0.88x actual melee and rice damage on either seat, without hea
   const t=setup(source,projectile?240:95);t.config.fighters[1-source]=whale.fighter;t.caster.ascendUntil=660;t.caster.energy=300;
   const key=projectile?'B':'A',commands=source===0?[NEUTRAL,input([key])]:[input([key]),NEUTRAL];t.tick(...commands);
   const hits=t.run(70).filter(e=>e.kind==='hit'&&e.target===undefined&&e.source===1-source);
-  assert.equal(hits.length,1);assert.equal(hits[0].amount,projectile?26.4:39.6);assert.ok(Math.abs(t.caster.hp-(1000-hits[0].amount))<1e-9);
+  assert.equal(hits.length,1);assert.equal(hits[0].amount,projectile?26.4:28.16);assert.ok(Math.abs(t.caster.hp-(1000-hits[0].amount))<1e-9);
  }
 });
 

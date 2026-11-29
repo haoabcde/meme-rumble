@@ -25,7 +25,7 @@ export const gagaGroundCombo: NormalMove[] = [
     id: gagaActionIds.jab, name: '前鳍直击', slot: 'A', posture: 'ground',
     startup: 5, active: 2, recovery: 14,
     hitbox: { x: 40, y: -70, w: 67, h: 29 },
-    damage: 36, hitstun: 18, blockstun: 8, guardCost: 7, push: 2, lift: 0,
+    damage: 27, hitstun: 18, blockstun: 8, guardCost: 7, push: 2, lift: 0,
     stop: 2, advance: 8, advanceFrom: 4, activeAdvance: 4, pose: 'strike', swingOnActive: true,
     impact: 'light', cancelOnHit: [gagaActionIds.lift, 'dash'],
     chain: { actionId: gagaActionIds.backhand, open: 10, close: 20 }
@@ -34,7 +34,7 @@ export const gagaGroundCombo: NormalMove[] = [
     id: gagaActionIds.backhand, name: '转身反拍', slot: 'A', posture: 'ground', linkOnly: true,
     startup: 6, active: 3, recovery: 14,
     hitbox: { x: 23, y: -83, w: 70, h: 49 },
-    damage: 41, hitstun: 20, blockstun: 9, guardCost: 8, push: 3, lift: 0,
+    damage: 32, hitstun: 20, blockstun: 9, guardCost: 8, push: 3, lift: 0,
     stop: 2, advance: 11, advanceFrom: 4, activeAdvance: 3, pose: 'sweep', swingOnActive: true,
     impact: 'light', cancelOnHit: [gagaActionIds.lift, 'dash'],
     chain: { actionId: gagaActionIds.poleSweep, open: 12, close: 22 }
@@ -43,7 +43,7 @@ export const gagaGroundCombo: NormalMove[] = [
     id: gagaActionIds.poleSweep, name: '电线杆横扫', slot: 'A', posture: 'ground', linkOnly: true,
     startup: 11, active: 4, recovery: 18,
     hitbox: { x: 25, y: -99, w: 244, h: 62 },
-    damage: 50, hitstun: 24, blockstun: 10, guardCost: 11, push: 4, lift: 0,
+    damage: 40, hitstun: 24, blockstun: 10, guardCost: 11, push: 4, lift: 0,
     stop: 3, advance: 10, advanceFrom: 8, pose: 'sweep', swingOnActive: true, swingLead: 2,
     impact: 'medium', cancelOnHit: ['B'], chain: { actionId: gagaActionIds.poleBacksweep, open: 18, close: 32 }
   },
@@ -51,7 +51,7 @@ export const gagaGroundCombo: NormalMove[] = [
     id: gagaActionIds.poleBacksweep, name: '电线杆反扫', slot: 'A', posture: 'ground', linkOnly: true,
     startup: 12, active: 4, recovery: 19,
     hitbox: { x: 25, y: -86, w: 243, h: 69 },
-    damage: 44, hitstun: 24, blockstun: 9, guardCost: 9, push: 3, lift: 0,
+    damage: 35, hitstun: 24, blockstun: 9, guardCost: 9, push: 3, lift: 0,
     stop: 2, advance: 12, advanceFrom: 10, pose: 'sweep', swingOnActive: true, swingLead: 2,
     impact: 'light', cancelOnHit: ['B'], chain: { actionId: gagaActionIds.poleLaunch, open: 19, close: 34 }
   },
@@ -61,7 +61,7 @@ export const gagaGroundCombo: NormalMove[] = [
     hitbox: poleLaunchBox,
     hitTimeline: [{ from: 15, to: 20, group: 'pole-launch', boxes: [poleLaunchBox] }],
     feedback: { color: '#fff1c0', shake: 10, flash: .45 },
-    damage: 114, hitstun: 27, blockstun: 14, guardCost: 18, push: 9, lift: 16, knockdown: true,
+    damage: 90, hitstun: 27, blockstun: 14, guardCost: 18, push: 9, lift: 16, knockdown: true,
     stop: 5, advance: 13, advanceFrom: 12, activeAdvance: 5, pose: 'rise', swingOnActive: true, swingLead: 4,
     impact: 'heavy'
   }
@@ -87,7 +87,7 @@ const gagaGroundThrow: SignatureMove = {
 const gagaAirStrike: NormalMove = {
   id: gagaActionIds.airStrike, name: '空中鳍击', slot: 'A', posture: 'air',
   startup: 6, active: 3, recovery: 15, hitbox: { x: 20, y: -112, w: 92, h: 76 },
-  damage: 43, hitstun: 19, blockstun: 8, guardCost: 9, push: 5, lift: 0,
+  damage: 34, hitstun: 19, blockstun: 8, guardCost: 9, push: 5, lift: 0,
   stop: 3, advance: 0, airControl: .4, pose: 'strike', swingOnActive: true, impact: 'light'
 };
 

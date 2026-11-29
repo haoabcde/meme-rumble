@@ -18,7 +18,7 @@ function setup(source=0,sep=320){
 }
 test('authored whale owns three equal tail stages and an independent three-stock ultimate',()=>{
  const f=whale.fighter;assert.equal(f.ultimateCost,300);assert.equal(f.actions.find(a=>a.id==='open-source').slot,'ULT');
- assert.deepEqual(f.actions.filter(a=>['common-jab','common-sweep','common-finish'].includes(a.id)).map(a=>a.damage),[45,45,45]);
+ assert.deepEqual(f.actions.filter(a=>['common-jab','common-sweep','common-finish'].includes(a.id)).map(a=>a.damage),[32,32,32]);
 });
 
 test('only the final pool wave launches, retaining twelve equal damage contacts on both seats',()=>{

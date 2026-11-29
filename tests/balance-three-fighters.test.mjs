@@ -16,7 +16,7 @@ test('whale retains rice and tail but loses automatic two-block guard break', ()
     const move = action(whale, id);
     assert.equal(move.guardHitsToBreak, undefined);
     assert.equal(move.guardCost, 14);
-    assert.equal(move.damage, 45);
+    assert.equal(move.damage, 32);
   }
   assert.equal(WHALE_RULES.bind, 48);
   assert.equal(action(whale, 'whale-guard-break').guardBreaker, true);
@@ -29,9 +29,9 @@ test('gaga retains turret and counter identity with bounded field and slide dama
   assert.equal(action(gaga, gagaActionIds.xiraniteGuard).counterTo, gagaActionIds.xiraniteBurst);
 });
 
-test('banana retains baseline damage and restored JO projectile', () => {
-  assert.equal(action(banana, bananaActionIds.jab).damage, 34);
-  assert.equal(action(banana, bananaActionIds.backhand).damage, 38);
+test('banana retains tuned damage and restored JO projectile', () => {
+  assert.equal(action(banana, bananaActionIds.jab).damage, 27);
+  assert.equal(action(banana, bananaActionIds.backhand).damage, 30);
   const projectile = action(banana, bananaActionIds.joSheerHeart);
   assert.equal(projectile.energyGain, 28);
   assert.equal(projectile.projectile.life, 210);

@@ -9,7 +9,7 @@ const combo=(stage:number):ActionDefinition=>({
  startup:stage===5?7:5,active:stage===4?5:4,recovery:stage===5?20:14,
  audioTimeline:[sfx(stage===5?7:5,'melee-swing')],
  hitbox:stage===4?{x:-80,y:-145,w:160,h:160}:{x:5,y:-122,w:stage===5?170:stage===3?146:120,h:115},
- radial:stage===4,damage:[28,28,32,20,50][stage-1],fixedDamage:true,
+ radial:stage===4,damage:[24,24,28,18,42][stage-1],
  hitstun:stage===5?28:22,blockstun:7,guardCost:stage===5?20:10,push:stage===4?4.5:stage===5?9:1.8,lift:stage===5?9:0,
  stop:stage===5?5:3,advance:stage===5?9:stage===4?0:1.8,chainAfter:10,
  cancelOnHit:stage<5?[ids[stage],'B','C','ULT',...(stage<=2?['common-launch','dash']:[])]:['B','C','ULT'],

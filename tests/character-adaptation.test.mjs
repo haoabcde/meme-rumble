@@ -78,7 +78,7 @@ test('Banana four-hit buffered combo is mirrored for either player and earns fou
     const events = [...step(state, frames, bananaConfig), ...bananaStep(state, 150)];
     assert.deepEqual(events.filter(e => e.kind === 'hit').map(e => e.actionId),
       [bananaActionIds.jab, bananaActionIds.backhand, bananaActionIds.headbutt, bananaActionIds.cry]);
-    assert.equal(state.fighters[1 - source].hp, 812);
+    assert.equal(state.fighters[1 - source].hp, 851);
     assert.equal(tears(state.fighters[source]), 92);
     assert.equal(tears(state.fighters[1 - source]), 80);
     assert.equal(state.fighters[source].attack, null);
@@ -824,7 +824,7 @@ test('Gaga winds up, hits once, freezes on contact, and fully recovers from a si
   assert.equal(attacker.attack.frame, 0);
   assert.deepEqual(stepFor(state, 4, neutral, gagaConfig), []);
   assert.deepEqual(step(state, neutral, gagaConfig).map(event => event.kind), ['swing', 'hit']);
-  assert.equal(state.fighters[1].hp, 964);
+  assert.equal(state.fighters[1].hp, 973);
   assert.equal(state.freeze, 2);
   assert.deepEqual(stepFor(state, 2, neutral, gagaConfig), []);
   assert.equal(attacker.attack.frame, 5);
@@ -869,7 +869,7 @@ test('Gaga lands five distinct ground attacks from buffered or rhythmic J presse
     const { stages, events, hitFrames, hitResponses } = playGaga(state, presses, NEUTRAL, settings);
     assert.deepEqual(stages, gagaGroundCombo.map(move => move.id));
     const hits = events.filter(event => event.kind === 'hit');
-    assert.deepEqual(hits.map(event => event.amount), [36, 37, 42, 33, 77]);
+    assert.deepEqual(hits.map(event => event.amount), [27, 29, 33, 26, 61]);
     assert.deepEqual(hits.map(event => event.impact), ['light', 'light', 'medium', 'light', 'heavy']);
     assert.equal(hitFrames[0], 5);
     if (presses[0].length === 5) assert.deepEqual(hitFrames, [5, 18, 37, 59, 83]);
@@ -880,7 +880,7 @@ test('Gaga lands five distinct ground attacks from buffered or rhythmic J presse
       { actionId: gagaActionIds.poleBacksweep, cue: 'pole', grounded: true, vy: 0 },
       { actionId: gagaActionIds.poleLaunch, cue: 'lift', grounded: false, vy: -16 }
     ]);
-    assert.equal(defender.hp, 775);
+    assert.equal(defender.hp, 824);
     assert.equal(attacker.energy, 60);
     assert.equal(defender.energy, 50);
     assert.equal(defender.ground, 'floor');
