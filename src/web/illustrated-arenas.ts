@@ -12,6 +12,10 @@ import dormSky from '../../assets/arenas/sky-dorm-v1.webp';
 import harborSky from '../../assets/arenas/sky-harbor-v1.webp';
 import stationSky from '../../assets/arenas/sky-station-v1.webp';
 import layeredTreeRepair from '../../assets/arenas/layered-tree-repair-v1.webp';
+import villageTreeRepair from '../../assets/arenas/village-tree-repair-v1.webp';
+import layeredGround from '../../assets/arenas/ground-layered-v1.webp';
+import villageGround from '../../assets/arenas/ground-village-v1.webp';
+import mistGround from '../../assets/arenas/ground-mist-v1.webp';
 import type { ArenaDefinition } from '../core/types.js';
 import { paintTheatre } from './theatre-layout.js';
 import { decodeImage } from './image-loader.js';
@@ -77,34 +81,72 @@ const skies = new Map<string, HTMLImageElement>([
 
 
 const sceneCache = new Map<ArenaDefinition, HTMLCanvasElement>();
+const groundExtensions = new Map<string, { image: HTMLImageElement; patch?: HTMLCanvasElement }>(
+  [['layered-street', layeredGround], ['spring-village', villageGround], ['mist-street', mistGround]].map(([id, src]) => {
+    const image = new Image(); image.src = src; return [id, { image }];
+  })
+);
+
+function drawGroundExtension(ctx: CanvasRenderingContext2D, arena: ArenaDefinition) {
+  const extension = groundExtensions.get(arena.id);
+  if (!extension?.image.naturalWidth) return;
+  if (!extension.patch) {
+    const { image } = extension;
+    const patch = document.createElement('canvas');
+    patch.width = image.naturalWidth; patch.height = image.naturalHeight;
+    const pctx = patch.getContext('2d')!;
+    pctx.drawImage(image, 0, 0);
+    pctx.globalCompositeOperation = 'destination-in';
+    const fade = pctx.createLinearGradient(0, 0, 0, patch.height);
+    fade.addColorStop(0, 'transparent'); fade.addColorStop(.2, 'black'); fade.addColorStop(1, 'black');
+    pctx.fillStyle = fade; pctx.fillRect(0, 0, patch.width, patch.height);
+    extension.patch = patch;
+  }
+  const top = arena.height * .84;
+  ctx.drawImage(extension.patch, 0, top, arena.width, arena.height - top);
+}
 const treeRepairs = new Map<string, { image: HTMLImageElement; bounds: readonly [number, number, number, number]; patch?: HTMLCanvasElement }>([
-  ['layered-street', { image: new Image(), bounds: [0, .40, .30, .185] }]
+  ['layered-street', { image: new Image(), bounds: [0, .40, .30, .185] }],
+  ['spring-village-left', { image: new Image(), bounds: [0, .39, .25, .20] }],
+  ['spring-village-right', { image: new Image(), bounds: [.85, .39, .15, .20] }]
 ]);
 treeRepairs.get('layered-street')!.image.src = layeredTreeRepair;
+treeRepairs.get('spring-village-left')!.image.src = villageTreeRepair;
+treeRepairs.get('spring-village-right')!.image = treeRepairs.get('spring-village-left')!.image;
+
+function repairsFor(id: string) {
+  return id === 'spring-village' ? [treeRepairs.get('spring-village-left')!, treeRepairs.get('spring-village-right')!]
+    : treeRepairs.has(id) ? [treeRepairs.get(id)!] : [];
+}
 
 function drawTreeRepair(ctx: CanvasRenderingContext2D, arena: ArenaDefinition) {
-  const repair = treeRepairs.get(arena.id);
-  if (!repair?.image.naturalWidth) return;
-  const [x, y, w, h] = repair.bounds;
-  if (!repair.patch) {
-    const { image } = repair;
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.ceil(image.naturalWidth * w);
-    canvas.height = Math.ceil(image.naturalHeight * h);
-    const patch = canvas.getContext('2d')!;
-    patch.drawImage(image, image.naturalWidth * x, image.naturalHeight * y,
-      image.naturalWidth * w, image.naturalHeight * h, 0, 0, canvas.width, canvas.height);
-    patch.globalCompositeOperation = 'destination-in';
-    const horizontal = patch.createLinearGradient(0, 0, canvas.width, 0);
-    horizontal.addColorStop(0, 'black'); horizontal.addColorStop(.8, 'black'); horizontal.addColorStop(1, 'transparent');
-    patch.fillStyle = horizontal; patch.fillRect(0, 0, canvas.width, canvas.height);
-    const vertical = patch.createLinearGradient(0, 0, 0, canvas.height);
-    vertical.addColorStop(0, 'transparent'); vertical.addColorStop(.18, 'black');
-    vertical.addColorStop(.97, 'black'); vertical.addColorStop(1, 'transparent');
-    patch.fillStyle = vertical; patch.fillRect(0, 0, canvas.width, canvas.height);
-    repair.patch = canvas;
+  for (const repair of repairsFor(arena.id)) {
+    if (!repair.image.naturalWidth) continue;
+    const [x, y, w, h] = repair.bounds;
+    if (!repair.patch) {
+      const { image } = repair;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(image.naturalWidth * w);
+      canvas.height = Math.ceil(image.naturalHeight * h);
+      const patch = canvas.getContext('2d')!;
+      patch.drawImage(image, image.naturalWidth * x, image.naturalHeight * y,
+        image.naturalWidth * w, image.naturalHeight * h, 0, 0, canvas.width, canvas.height);
+      patch.globalCompositeOperation = 'destination-in';
+      const horizontal = patch.createLinearGradient(0, 0, canvas.width, 0);
+      if (x === 0) {
+        horizontal.addColorStop(0, 'black'); horizontal.addColorStop(.8, 'black'); horizontal.addColorStop(1, 'transparent');
+      } else {
+        horizontal.addColorStop(0, 'transparent'); horizontal.addColorStop(.2, 'black'); horizontal.addColorStop(1, 'black');
+      }
+      patch.fillStyle = horizontal; patch.fillRect(0, 0, canvas.width, canvas.height);
+      const vertical = patch.createLinearGradient(0, 0, 0, canvas.height);
+      vertical.addColorStop(0, 'transparent'); vertical.addColorStop(.18, 'black');
+      vertical.addColorStop(.97, 'black'); vertical.addColorStop(1, 'transparent');
+      patch.fillStyle = vertical; patch.fillRect(0, 0, canvas.width, canvas.height);
+      repair.patch = canvas;
+    }
+    ctx.drawImage(repair.patch, arena.width * x, arena.height * y, arena.width * w, arena.height * h);
   }
-  ctx.drawImage(repair.patch, arena.width * x, arena.height * y, arena.width * w, arena.height * h);
 }
 
 export async function prepareArenaArt(id: string) {
@@ -113,8 +155,9 @@ export async function prepareArenaArt(id: string) {
   scene.image.fetchPriority = 'high';
   const sky = skies.get(id);
   if (sky) sky.fetchPriority = 'high';
-  const tree = treeRepairs.get(id)?.image;
-  await Promise.all([decodeImage(scene.image), ...(sky ? [decodeImage(sky)] : []), ...(tree ? [decodeImage(tree)] : [])]);
+  const trees = repairsFor(id).map(repair => repair.image);
+  const ground = groundExtensions.get(id)?.image;
+  await Promise.all([decodeImage(scene.image), ...(sky ? [decodeImage(sky)] : []), ...trees.map(decodeImage), ...(ground ? [decodeImage(ground)] : [])]);
 }
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -229,16 +272,15 @@ function registerScene(arena: ArenaDefinition, { image, bands, shaft }: Illustra
   // softened every platform and made seams more visible on close cameras.
   canvas.width = arena.width;
   canvas.height = arena.height;
-  const ctx = canvas.getContext('2d', { alpha: false })!;
-  const source = featherSkyEdge(image, arena.id, arena.id === 'harbor' ? harborArtwork(image) : image);
+  const ctx = canvas.getContext('2d')!;
+  // Register opaque artwork first. Drawing translucent triangles over each
+  // other makes the overlap edges show up as a grid in the sky.
+  const source = arena.id === 'harbor' ? harborArtwork(image) : image;
   ctx.scale(canvas.width / arena.width, canvas.height / arena.height);
   // Keep the first sky strip near the same scale as the image instead of
   // stretching its first 50 pixels to fill the entire upper playfield.
   const skyScale = arena.width / image.naturalWidth;
   const skyTop = Math.max(0, arena.floor - bands[0].rise - bands[0].row * skyScale);
-  if (skyTop > 0) {
-    drawSkyExtension(ctx, image, skies.get(arena.id), arena.width, skyTop, skyScale);
-  }
   const rows = lockVerticalLines([
     { row: 0, rise: arena.floor - skyTop },
     ...bands,
@@ -255,6 +297,19 @@ function registerScene(arena: ArenaDefinition, { image, bands, shaft }: Illustra
       paintTriangle(ctx, source, tl, tr, bl);
       paintTriangle(ctx, source, br, bl, tr);
     }
+  }
+  if (skyTop > 0) {
+    // Feather the assembled mesh once, then place the sky behind it. This
+    // avoids stacking alpha separately at every triangle boundary.
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    const fade = ctx.createLinearGradient(0, skyTop, 0, skyTop + skyBlendRows * skyScale);
+    fade.addColorStop(0, 'black'); fade.addColorStop(1, 'transparent');
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, skyTop, arena.width, skyBlendRows * skyScale);
+    ctx.globalCompositeOperation = 'destination-over';
+    drawSkyExtension(ctx, image, skies.get(arena.id), arena.width, skyTop, skyScale);
+    ctx.restore();
   }
   return canvas;
 }
@@ -334,6 +389,7 @@ export function drawIllustratedArena(ctx: CanvasRenderingContext2D, arena: Arena
         0, top + height, arena.width, arena.height - top - height);
     }
     drawTreeRepair(ctx, arena);
+    drawGroundExtension(ctx, arena);
     return true;
   }
   if (arena.id === 'broadcast-ring') {
@@ -380,8 +436,9 @@ export function drawIllustrationPreview(ctx: CanvasRenderingContext2D, arena: Ar
 export function redrawWhenIllustrationReady(arena: ArenaDefinition, redraw: () => void) {
   const art = scenes.get(arena.id);
   const sky = skies.get(arena.id);
-  const tree = treeRepairs.get(arena.id)?.image;
-  if (art && (!art.image.naturalWidth || (sky && !sky.naturalWidth) || (tree && !tree.naturalWidth))) {
-    void Promise.all([art.ready, ...(sky ? [decodeImage(sky)] : []), ...(tree ? [decodeImage(tree)] : [])]).then(redraw).catch(() => {});
+  const trees = repairsFor(arena.id).map(repair => repair.image);
+  const ground = groundExtensions.get(arena.id)?.image;
+  if (art && (!art.image.naturalWidth || (sky && !sky.naturalWidth) || trees.some(tree => !tree.naturalWidth) || (ground && !ground.naturalWidth))) {
+    void Promise.all([art.ready, ...(sky ? [decodeImage(sky)] : []), ...trees.map(decodeImage), ...(ground ? [decodeImage(ground)] : [])]).then(redraw).catch(() => {});
   }
 }
