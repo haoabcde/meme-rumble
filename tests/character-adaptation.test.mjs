@@ -11,7 +11,7 @@ import { LEGACY_BANANA_SKILLS } from '../dist/content/fighters/legacy-skills.js'
 import { roster } from '../dist/content/roster.js';
 import { defineFighter } from '../dist/content/fighter-kit.js';
 import { dijiangBurialTip, frameDijiangImpact, frameDijiangLength } from '../dist/web/camera.js';
-import { aimSummon, dijiangPitch, dijiangTip, summonFallFrames } from '../dist/core/summon.js';
+import { aimSummon, dijiangPitch, dijiangTip, summonArea, summonFallFrames } from '../dist/core/summon.js';
 import { fireTurretShot } from '../dist/core/turret.js';
 import { cpuInput } from '../dist/web/cpu.js';
 import { GagaWalk } from '../dist/web/gaga-walk.js';
@@ -50,10 +50,10 @@ const tears = fighter => fighter.tearUnits / TEAR_UNITS_PER_POINT;
 const setTears = (fighter, points) => { fighter.tearUnits = points * TEAR_UNITS_PER_POINT; };
 const hold = (key, pressed = [], x = 0, y = 0) => ({ ...input(pressed, x, y), held: [key] });
 
-test('Banana equips pressure, uppercut, recharge, JO awakening, Killer Queen I, air dive J, JO up/down/U skills, wave/burst skills and The World ULT, and 5-hit JO combo', () => {
+test('Banana equips pressure, uppercut, recharge, JO awakening, Killer Queen I, air dive J, JO up/down/U skills, wave skill and The World ULT, and 5-hit JO combo', () => {
   assert.equal(new Set(bananaActions.map(move => move.id)).size, bananaActions.length);
   assert.equal(bananaComboNames.length, 4);
-  assert.deepEqual(bananaActions.filter(move => move.slot === 'B').map(move => move.tearCost), [16, 16, 10, 0, 25, 0, 18]);
+  assert.deepEqual(bananaActions.filter(move => move.slot === 'B').map(move => move.tearCost), [16, 10, 0, 25, 0]);
   assert.deepEqual(bananaActions.filter(move => move.slot === 'C').map(move => move.id),
     [bananaActionIds.recharge, bananaActionIds.kqBomb, bananaActionIds.kqDetonate, bananaActionIds.wave]);
   assert.equal(bananaMove(bananaActionIds.joAirDive).slot, 'A');
@@ -63,7 +63,7 @@ test('Banana equips pressure, uppercut, recharge, JO awakening, Killer Queen I, 
   assert.equal(bananaMove(bananaActionIds.joAntiAir).slot, 'B');
   assert.equal(bananaMove(bananaActionIds.joAwaken).slot, 'ULT');
   assert.equal(bananaMove(bananaActionIds.joAwaken).energyCost, MAX_ENERGY);
-  assert.equal(bananaMove(bananaAdditionalActionIds.burst).slot, 'B');
+  assert.equal(bananaMove('banana-close-burst'), undefined);
   assert.equal(bananaMove(bananaActionIds.wave).tearCost, 24);
   assert.equal(bananaMove(bananaActionIds.wave).slot, 'C');
   assert.equal(bananaMove(bananaActionIds.theWorld).energyCost, 2 * ENERGY_PER_STOCK);
@@ -103,7 +103,7 @@ test('Banana directional normals and air normal select distinct actions', () => 
   for (const [keys, y, air, expected] of [
     [['A'], -1, false, bananaActionIds.lift], [['A'], 1, false, bananaActionIds.slide],
     [['A'], 0, true, bananaAdditionalActionIds.airClaw], [['B'], 0, true, bananaActionIds.tear],
-    [['B'], 1, true, bananaAdditionalActionIds.airPressure]
+    [['B'], 1, true, bananaActionIds.tear]
   ]) {
     const state = begin(bananaConfig), fighter = state.fighters[0];
     if (air) Object.assign(fighter, { ground: null, y: fighter.y - 150 });
@@ -219,14 +219,14 @@ test('Banana earns energy for each damaging U pulse, with no award on block or w
   }
 });
 
-test('Banana sustained U drains 10 per second, moves at reduced speed, and drops dash inputs while spraying', () => {
+test('Banana sustained U drains 20 per second, moves at reduced speed, and drops dash inputs while spraying', () => {
   const state = begin(bananaConfig), [f] = state.fighters;
   const spray = bananaMove(bananaActionIds.pressure);
   step(state, [hold('B', ['B']), NEUTRAL], bananaConfig);
   bananaStep(state, spray.startup + spray.active - 1, [hold('B'), NEUTRAL]);
   const start = f.x;
   const events = bananaStep(state, 60, [hold('B', ['dash'], 1), NEUTRAL]);
-  assert.equal(tears(f), 34);
+  assert.equal(tears(f), 24);
   assert.equal(f.attack.sustainedFrames, 60);
   assert.ok(Math.abs(f.x - start - banana.run * .45 * 60) < 1e-8);
   assert.equal(events.some(event => event.kind === 'dash'), false);
@@ -242,7 +242,7 @@ test('Holding U through depletion forces recovery and does not automatically rec
   const spray = bananaMove(bananaActionIds.pressure);
   setTears(f, 17);
   step(state, [hold('B', ['B']), NEUTRAL], bananaConfig);
-  bananaStep(state, spray.startup + spray.active + 4, [hold('B'), NEUTRAL]);
+  bananaStep(state, spray.startup + spray.active + 1, [hold('B'), NEUTRAL]);
   assert.ok(tears(f) > 0);
   bananaStep(state, 1, [hold('B'), NEUTRAL]);
   assert.equal(tears(f), 0);
@@ -735,23 +735,23 @@ test('JO Banana 2-bar ULT activates The World time stop in range, warps, flicks,
 
   // Opponent input is frozen during time stop and round timer pauses.
   const oppStartX = target.x;
-  bananaStep(state, 41, [NEUTRAL, input([], 1)]);
+  bananaStep(state, 89, [NEUTRAL, input([], 1)]);
   assert.equal(target.x, oppStartX);
   assert.equal(state.remaining, startRemaining);
 
-  // Frame 42: Banana Cat warps beside the frozen enemy.
+  // Frame 90: Banana Cat warps beside the frozen enemy.
   const warpEvents = bananaStep(state, 1);
   assert.equal(warpEvents.some(e => e.kind === 'time-stop-warp'), true);
   assert.ok(Math.abs(f.x - target.x) <= 70);
 
-  // Frame 72: Stand rush begins; barrage pulses fire while enemy stays frozen until release.
-  const flickEvents = bananaStep(state, 30);
+  // Frame 135: Stand rush begins; barrage pulses fire while enemy stays frozen until release.
+  const flickEvents = bananaStep(state, 45);
   assert.equal(flickEvents.some(e => e.kind === 'time-stop-flick'), true);
   assert.equal(target.hp, 1000);
   assert.equal(target.x, oppStartX);
 
-  // Frame 144 (2.4s): Barrage & finisher pulses land visually, then time resumes and enemy takes 275 damage & flies away!
-  const relEvents = bananaStep(state, 72);
+  // Frame 246 (4.1s): Barrage & finisher pulses land visually, then time resumes and enemy takes 275 damage & flies away!
+  const relEvents = bananaStep(state, 111);
   assert.equal(relEvents.some(e => e.kind === 'time-stop-hit'), true);
   assert.equal(relEvents.some(e => e.kind === 'time-stop-hit' && e.heavy === true), true);
   assert.equal(relEvents.some(e => e.kind === 'time-stop-release'), true);
@@ -1134,14 +1134,14 @@ test('Gaga up+C plants a power pylon field that doubles friendly turret attack s
   assert.equal(expireEvents.filter(e => e.kind === 'turret-fire' && e.turretKind === 'bolt').length, 1);
 });
 
-test('Gaga selects down+U ground throw, U air throw and J air strike at 0 energy', () => {
+test('Gaga selects down+U ground sword wave, U air throw and J air strike at 0 energy', () => {
   for (const [key, air, x, actionId] of [
-    ['B', false, 0, gagaActionIds.groundThrow], ['B', true, 0, gagaActionIds.airThrow],
+    ['B', false, 0, gagaActionIds.swordSlash], ['B', true, 0, gagaActionIds.airThrow],
     ['A', true, 0, gagaActionIds.airStrike]
   ]) {
     const state = begin(gagaConfig);
     if (air) step(state, [input(['jump']), NEUTRAL], gagaConfig);
-    step(state, [input([key], x, actionId === gagaActionIds.groundThrow ? 1 : 0), NEUTRAL], gagaConfig);
+    step(state, [input([key], x, actionId === gagaActionIds.swordSlash ? 1 : 0), NEUTRAL], gagaConfig);
     assert.equal(state.fighters[0].attack.id, actionId);
     assert.equal(state.fighters[0].energy, 0);
   }
@@ -1224,17 +1224,18 @@ test('Dijiang freezes the whole match and hits through guard once after a 0.6-se
 });
 
 test('Dijiang impact covers the widened landing marker without hitting beyond it', () => {
+  const settings = { ...gagaConfig, arena: { ...gagaConfig.arena, platforms: [], spawn: [1450, 1900] } };
   for (const direction of [-1, 1]) {
-    for (const [distance, shouldHit] of [[160, true], [181, false]]) {
-      const state = begin(gagaConfig);
+    for (const [distance, shouldHit] of [[summonArea.halfWidth - 5, true], [summonArea.halfWidth + 5, false]]) {
+      const state = begin(settings);
       const [caster, target] = state.fighters;
       caster.energy = MAX_ENERGY;
-      step(state, [summonInput, NEUTRAL], gagaConfig);
-      stepFor(state, 48 + summonFallFrames - 1, [NEUTRAL, NEUTRAL], gagaConfig);
+      step(state, [summonInput, NEUTRAL], settings);
+      stepFor(state, 48 + summonFallFrames - 1, [NEUTRAL, NEUTRAL], settings);
       target.x = state.summon.x + direction * distance;
       target.y = state.summon.y;
       target.ground = 'floor';
-      const events = step(state, [NEUTRAL, NEUTRAL], gagaConfig);
+      const events = step(state, [NEUTRAL, NEUTRAL], settings);
       assert.equal(events.some(event => event.kind === 'hit'), shouldHit, `${direction} / ${distance}`);
     }
   }
@@ -1250,7 +1251,7 @@ test('Dijiang still hits the floor after interruption when an elevated opponent 
   target.y = platform.y - 5;
   target.ground = null;
   target.vy = 6;
-  target.dash = 8;
+  target.dash = 24;
   target.facing = 1;
   const x = target.x;
   step(state, [summonInput, NEUTRAL], gagaConfig);
@@ -1263,7 +1264,7 @@ test('Dijiang still hits the floor after interruption when an elevated opponent 
   assert.ok(events.some(event => event.kind === 'summon-impact' && event.x === landing && event.y === gagaConfig.arena.floor));
   assert.ok(!events.some(event => event.kind === 'summon-catch'));
   assert.equal(target.hp, 1000);
-  assert.ok(target.x - x > 138);
+  assert.ok(target.x - x > summonArea.halfWidth);
 });
 
 test('Dijiang catches fighters on fixed and moving upper platforms in the dive and slams them to the floor once', () => {
@@ -1399,11 +1400,12 @@ function castToLanding(state, settings) {
   return events;
 }
 
-test('Gaga spends no energy and the box rises, falls, hits only once and builds on landing', () => {
+test('Gaga spends half a stock and the box rises, falls, hits only once and builds on landing', () => {
   const settings = { ...gagaConfig, training: true, arena: { ...gagaConfig.arena, platforms: [] } };
   const state = begin(settings);
   const [attacker, defender] = state.fighters;
   [attacker.x, defender.x] = [650, 890];
+  attacker.energy = ENERGY_PER_STOCK / 2;
   step(state, [input(['C']), NEUTRAL], settings);
   assert.equal(attacker.energy, 0);
   assert.equal(attacker.attack.id, gagaActionIds.turret);
@@ -1473,7 +1475,7 @@ test('two distinct enemy attacks destroy a turret by HP, with no duplicate hits 
   assert.equal(state.turrets.bolt, null);
 });
 
-test('air I drops through platforms, keeps the opponent howitzer and costs no energy', () => {
+test('air I drops through platforms, keeps the opponent howitzer and costs half a stock', () => {
   const { arena } = gagaConfig;
   const platforms = [397, 261, 130].map((rise, i) => ({
     id: 'tier-' + i, name: '台面', tier: 3 - i, left: 720, right: 1250, y: arena.floor - rise
@@ -1487,7 +1489,7 @@ test('air I drops through platforms, keeps the opponent howitzer and costs no en
   state.turrets.bolt = bolt;
   state.turrets.howitzer = { kind: 'howitzer', owner: 1, x: 300, y: arena.floor, facing: 1, age: 30, hp: 2 };
   const events = castToLanding(state, settings);
-  assert.equal(owner.energy, ENERGY_PER_STOCK);
+  assert.equal(owner.energy, ENERGY_PER_STOCK / 2);
   assert.ok(events.some(event => event.kind === 'swing' && event.actionId === gagaActionIds.howitzer));
   assert.deepEqual(events.filter(event => ['turret-burst','turret-land'].includes(event.kind)).map(event =>
     [event.kind, event.turretKind, event.source, event.y]), [

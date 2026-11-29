@@ -128,6 +128,7 @@ export interface ActionDefinition extends ActionTiming {
   timeStop?: { teleportAt: number; flickAt: number; releaseAt: number; range?: number };
   awakenJo?: boolean;
   requiresJo?: boolean;
+  requiresNormal?: boolean;
   joReplacement?: string;
   joDetonateReplacement?: string;
   detonateBomb?: boolean;
@@ -353,6 +354,7 @@ export interface FighterState {
   guardChain?: { source: number; count: number; until: number };
   turretCooldownUntil?: Partial<Record<TurretKind, number>>;
   pylonCooldownUntil?: number;
+  gagaSwordCooldownUntil?: number;
   jumpCount?: number;
   secondApex?: boolean;
   jumpOriginY?: number;

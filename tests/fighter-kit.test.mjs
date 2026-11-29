@@ -180,23 +180,31 @@ test('three-stock ultimates choose the sampled direction and spend only the sele
   }
 });
 
-test('ordinary signature skills are free at every stock and a paid package is rejected', () => {
+test('normal attacks cannot spend energy and signature skills charge only their declared cost', () => {
   const move = { ...probeB, direction: undefined };
-  assert.throws(() => defineFighter({ ...empty, signatureMoves: [{ ...move, energyCost: 30 }] }),
+  assert.throws(() => defineFighter({ ...empty, normalMoves: [{ ...move, slot: 'A', energyCost: 30 }] }),
     /fixture.*普通动作不能消耗杀气/);
-  const entry = defineFighter({ ...empty, signatureMoves: [move] });
   const command = { ...NEUTRAL, pressed: ['B'] };
-  for (const seat of [0, 1]) {
-    for (const energy of [0, 100, 300]) {
-      const duel = fighterDuel(seat, entry);
-      duel.player.energy = energy;
-      duel.target.x += duel.player.facing * 250;
-      assert.deepEqual(duel.tick(command).map(event => [event.kind, event.source]), [['swing', seat]]);
-      assert.equal(duel.player.attack.id, move.id);
-      const held = { ...NEUTRAL, held: ['B'] };
-      const events = duel.hold(move.startup + move.active + move.recovery + 3, held);
-      assert.deepEqual(events.map(event => event.kind), ['whiff']);
-      assert.equal(duel.player.energy, energy);
+  for (const cost of [0, 30]) {
+    const entry = defineFighter({ ...empty, signatureMoves: [{ ...move, energyCost: cost }] });
+    for (const seat of [0, 1]) {
+      for (const energy of [0, 100, 300]) {
+        const duel = fighterDuel(seat, entry);
+        duel.player.energy = energy;
+        duel.target.x += duel.player.facing * 250;
+        const events = duel.tick(command);
+        if (energy < cost) {
+          assert.equal(duel.player.attack, null);
+          assert.equal(duel.player.energy, energy);
+          assert.ok(events.some(event => event.kind === 'ultimate-no-energy' && event.amount === cost));
+          continue;
+        }
+        assert.deepEqual(events.map(event => [event.kind, event.source]), [['swing', seat]]);
+        assert.equal(duel.player.attack.id, move.id);
+        const held = { ...NEUTRAL, held: ['B'] };
+        assert.deepEqual(duel.hold(move.startup + move.active + move.recovery + 3, held).map(event => event.kind), ['whiff']);
+        assert.equal(duel.player.energy, energy - cost);
+      }
     }
   }
 });

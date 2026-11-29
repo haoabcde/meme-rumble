@@ -9,7 +9,7 @@ export const gagaActionIds = {
   swordSlash: 'gaga-sword-slash', swordRise: 'gaga-sword-rise',
   xiraniteGuard: 'gaga-xiranite-guard', xiraniteBurst: 'gaga-xiranite-burst',
   airDive: 'gaga-air-sword-dive',
-  airStrike: 'gaga-air-flipper', groundThrow: 'gaga-ground-pole-throw', cannon: 'gaga-close-cannon',
+  airStrike: 'gaga-air-flipper', groundThrow: 'gaga-ground-pole-throw',
   turret: 'gaga-turret-deploy', turretBolt: 'gaga-turret-bolt',
   howitzer: 'gaga-howitzer-deploy', grenade: 'gaga-turret-grenade',
   overclock: 'gaga-turret-overclock', dijiang: 'gaga-summon-dijiang'
@@ -93,7 +93,7 @@ const gagaAirStrike: NormalMove = {
 
 export const gagaTurretActions: SignatureMove[] = [
   {
-    id: gagaActionIds.turret, name: '部署双管炮塔', slot: 'C', posture: 'ground',
+    id: gagaActionIds.turret, name: '部署双管炮塔', slot: 'C', posture: 'ground', energyCost: ENERGY_PER_STOCK / 2,
     startup: 16, active: 1, recovery: 17,
     hitbox: { x: 0, y: 0, w: 0, h: 0 }, hitTimeline: [],
     projectile: { kind: 'crate', turret: 'bolt', x: 55, y: -102, vx: 9.5, vy: -9.5, gravity: .92, reach: 0, radius: 22, halfWidth: 34 },
@@ -101,7 +101,7 @@ export const gagaTurretActions: SignatureMove[] = [
     stop: 3, advance: 0, swingOnActive: true, impact: 'medium', pose: 'strike'
   },
   {
-    id: gagaActionIds.howitzer, name: '空投榴弹炮', slot: 'C', posture: 'air',
+    id: gagaActionIds.howitzer, name: '空投榴弹炮', slot: 'C', posture: 'air', energyCost: ENERGY_PER_STOCK / 2,
     startup: 8, active: 1, recovery: 20,
     hitbox: { x: 0, y: 0, w: 0, h: 0 }, hitTimeline: [],
     projectile: { kind: 'crate', turret: 'howitzer', x: 48, y: -71, vx: 12, vy: 6, gravity: 1.1, reach: 0, radius: 23, halfWidth: 35 },
@@ -207,15 +207,6 @@ const dijiang: Omit<ActionDefinition, 'slot' | 'energyCost'> = {
   stop: 6, advance: 0, impact: 'heavy', pose: 'rise'
 };
 
-const cannon: Omit<ActionDefinition, 'slot' | 'energyCost'> = {
-  id: gagaActionIds.cannon, name: '近身炮击', direction: 'up', posture: 'ground',
-  startup: 8, active: 2, recovery: 21, hitbox: { x: 16, y: -130, w: 126, h: 94 },
-  damage: 116, hitstun: 26, blockstun: 14, guardCost: 24, push: 15, lift: 0,
-  stop: 5, advance: 0, impact: 'heavy', pose: 'strike',
-  audioTimeline: [{ frame: 8, clip: 'turret-bolt' }],
-  feedback: { color: '#fff1c0', shape: 'ring', shake: 4 }
-};
-
 export const gaga = defineFighter({
   id: 'gaga', name: '姑姑嘎嘎', accent: '#d7a5ff', height: 139,
   art: { portrait: 'gaga-original-handdrawn-v1/gaga-portrait.webp', motion: 'gaga-original-handdrawn-v1/motion/registered/gaga-locomotion.webp', motionScale: 2 },
@@ -240,8 +231,7 @@ export const gaga = defineFighter({
   }).map(([id, volume]) => [id, { src: 'assets/audio/gaga/' + id + '.wav', volume }])),
   stats: { run: 8.8, dash: 28, bodyWidth: 54 },
   normalMoves: [...gagaGroundCombo, ...gagaSpecials, gagaAirStrike],
-  signatureMoves: [gagaGroundThrow, gagaAirThrow, ...gagaSignatureCombat, ...gagaTurretActions],
+  signatureMoves: [gagaAirThrow, ...gagaSignatureCombat, ...gagaTurretActions],
   moveSummary: gagaComboNames.join(' → '),
-  ultimate: { cost: MAX_ENERGY, move: dijiang, gain: { onHit: 12, onHurt: 18 },
-    variants: [{ cost: ENERGY_PER_STOCK, move: cannon }] }
+  ultimate: { cost: MAX_ENERGY, move: dijiang, gain: { onHit: 12, onHurt: 18 } }
 });

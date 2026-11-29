@@ -213,8 +213,6 @@ const actionWinds: Partial<Record<string, Wind>> = {
   [bananaActionIds.joAirDive]: [480, 2600, 320, .28, .44],
   [bananaActionIds.theWorld]: [240, 1100, 95, .65, .58],
   [bananaAdditionalActionIds.airClaw]: [1700, 4200, 940, .065, .24],
-  [bananaAdditionalActionIds.airPressure]: [340, 2360, 205, .24, .37],
-  [bananaAdditionalActionIds.burst]: [620, 2180, 310, .24, .32]
 };
 const earthTransient: Noise = [730, .16, .44];
 const dijiangDiveRoar: Wind = [105, 1450, 210, .60, .66];
@@ -262,8 +260,6 @@ const bananaHits: Record<BananaActionId, BananaSound> = {
   [bananaActionIds.joAirDive]: { tone: [200, 58, .18, 'triangle', .28], transient: [2200, .11, .32] },
   [bananaActionIds.theWorld]: { tone: [145, 36, .42, 'triangle', .36], transient: [1500, .28, .42] },
   [bananaAdditionalActionIds.airClaw]: { tone: [980, 420, .055, 'sine', .10], transient: [4100, .038, .20] },
-  [bananaAdditionalActionIds.airPressure]: { tone: [390, 118, .115, 'triangle', .15], transient: [2350, .11, .28] },
-  [bananaAdditionalActionIds.burst]: { tone: [510, 155, .20, 'sine', .18], transient: [2250, .19, .29], cry: [.25, .07] }
 };
 const bananaEvents: Partial<Record<EventKind, BananaSound>> = {
   'tear-splash': { tone: [750, 105, .24, 'sine', .18], transient: [2000, .19, .28] },
@@ -1042,8 +1038,7 @@ export class FightAudio {
       } else if (wind) {
         this.playWind(ctx, output, wind, now);
         if (bananaId === bananaActionIds.cry || bananaId === bananaActionIds.recharge ||
-          bananaId === bananaActionIds.pressure || bananaId === bananaActionIds.uppercut ||
-          bananaId === bananaAdditionalActionIds.airPressure || bananaId === bananaAdditionalActionIds.burst) {
+          bananaId === bananaActionIds.pressure || bananaId === bananaActionIds.uppercut) {
           const rising = bananaId === bananaActionIds.uppercut;
           this.playCry(ctx, output, now, rising ? .35 : .22, rising ? .095 : .065);
         }

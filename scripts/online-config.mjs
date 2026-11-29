@@ -9,9 +9,13 @@ export async function loadOnlineConfig(root) {
   for (const folder of onlineHashInputs) {
     const paths = folder.endsWith('/')
       ? (await readdir(new URL(folder, root), { recursive: true }))
+        .map(name => name.split('\\').join('/'))
         .filter(name => /\.[cm]?tsx?$/.test(name) || name.endsWith('.mjs')).sort().map(name => folder + name)
       : [folder];
-    for (const path of paths) hash.update(path).update(await readFile(new URL(path, root)));
+    for (const path of paths) {
+      const text = (await readFile(new URL(path, root))).toString('utf8').replace(/\r\n/g, '\n');
+      hash.update(path).update(text);
+    }
   }
   const onlineBuild = hash.digest('hex').slice(0, 20);
   const onlineUrl = process.env.ONLINE_SERVICE_URL?.trim() ?? '';

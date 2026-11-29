@@ -159,6 +159,10 @@ const ultimateCueRows = namesSuffix.map(id => element('ultimate-cues-' + id));
 const tearRows = namesSuffix.map(id => element('tears-row-' + id));
 const tearFills = namesSuffix.map(id => element('tears-' + id));
 const tearCounts = namesSuffix.map(id => element('tears-count-' + id));
+const skillCooldownRows = namesSuffix.map(id => element('skill-cd-row-' + id));
+const skillCooldownLabels = namesSuffix.map(id => element('skill-cd-label-' + id));
+const skillCooldownRings = namesSuffix.map(id => document.querySelector<SVGCircleElement>('#skill-cd-' + id)!);
+const skillCooldownTimes = namesSuffix.map(id => element('skill-cd-time-' + id));
 const combos = namesSuffix.map(id => element('combo-' + id));
 const portraits = namesSuffix.map(id => element<HTMLImageElement>('portrait-' + id));
 const panels = namesSuffix.map(id => element('fighter-panel-' + id));
@@ -1964,6 +1968,34 @@ function renderHUD() {
     guardBars[seat].parentElement!.dataset.broken = String(fighter.guardBreak > 0);
     text(guardValues[seat], fighter.guard + ' / ' + rules.guardMax);
     guardValues[seat].hidden = !debug;
+    const swordSlash = config.fighters[seat].id === 'gaga'
+      ? config.fighters[seat].actions.find(action => action.id === 'gaga-sword-slash')
+      : undefined;
+    const swordDuration = swordSlash && isAttack(swordSlash)
+      ? swordSlash.startup + swordSlash.active + swordSlash.recovery + 30
+      : 0;
+    const swordRemaining = swordDuration ? Math.max(0, (fighter.gagaSwordCooldownUntil ?? 0) - state.arenaFrame) : 0;
+    const skillCooldownRow = skillCooldownRows[seat];
+    const showCooldown = swordRemaining > 0;
+    const justStartedCooldown = showCooldown && skillCooldownRow.hidden;
+    skillCooldownRow.hidden = !showCooldown;
+    if (showCooldown) {
+      const fraction = Math.min(1, swordRemaining / swordDuration);
+      const useDefaultKey = (mode === 'online' && seat !== onlineSeat) ||
+        (mode !== 'online' && mode !== 'local' && seat === 1);
+      text(skillCooldownLabels[seat], useDefaultKey ? 'U' : keyHint(preferences, seat, ['B']));
+      text(skillCooldownTimes[seat], (swordRemaining / config.rules.ticksPerSecond).toFixed(1));
+      skillCooldownRings[seat].style.strokeDashoffset = ((1 - fraction) * 100).toFixed(1);
+      const percent = String(Math.round(fraction * 100));
+      if (skillCooldownRow.getAttribute('aria-valuenow') !== percent) {
+        skillCooldownRow.setAttribute('aria-valuenow', percent);
+      }
+      if (justStartedCooldown) {
+        animateUI(skillCooldownRow, [{ scale: '.72' }, { scale: '1.12', offset: .6 }, { scale: '1' }], 180);
+      }
+    } else {
+      motions.get(skillCooldownRow)?.cancel();
+    }
     const tearUnits = fighter.tearUnits;
     const mana = fighter.whaleMana;
     tearRows[seat].hidden = tearUnits === undefined && mana === undefined;
@@ -2162,6 +2194,8 @@ function draw(elapsed: number) {
 }
 
 function frame(now: number) {
+  // Schedule first: one transient rendering error must not permanently stop the game loop.
+  requestAnimationFrame(frame);
   if (screen === 'maps' && !routeVisible && arenas[arenaIndex].theme === 'ring' && !reducedMotion.matches &&
     !document.hidden && now - lastRingPreview >= 85) {
     previewArena(mapCanvas, arenas[arenaIndex], false, Math.floor(now * .06));
@@ -2210,7 +2244,6 @@ function frame(now: number) {
       draw(elapsed / tickMs);
     }
   }
-  requestAnimationFrame(frame);
 }
 
 export function openPractice(practiceParams: URLSearchParams) {

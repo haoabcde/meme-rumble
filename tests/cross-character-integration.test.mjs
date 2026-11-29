@@ -117,50 +117,44 @@ test('two Banana tear blasts on the same tick trigger one Frog warp and are both
   assert.equal(attacker.energy, 0);
 });
 
-test('Frog ascension and a pending Banana wave resume in order with resources and snapshots intact', () => {
+test('a pending Banana awakening protects its cut-in before Frog ascension can start', () => {
   const { state, config } = match([banana, frog], 2800);
   const [cat, naiva] = state.fighters;
-  const initialEnergy = cat.energy;
-  const cry = { ...press('C'), held: ['C'] };
-  step(state, [cry, NEUTRAL], config);
-  advance(state, config, 29, [{ ...NEUTRAL, held: ['C'] }, NEUTRAL]);
-  advanceUntil(state, config, () => cat.attack === null, 12);
+  const awakening = banana.fighter.actions.find(move => move.id === bananaActionIds.joAwaken);
+  const ascension = frog.fighter.actions.find(move => move.id === 'frog-ascend');
   const tears = cat.tearUnits;
-  assert.ok(cat.energy > initialEnergy);
-  const wave = banana.fighter.actions.find(move => move.id === bananaActionIds.joAwaken);
   cat.energy = naiva.energy = MAX_ENERGY;
   assert.ok(step(state, [press('ULT'), NEUTRAL], config).some(event => event.kind === 'wave-windup'));
-  assert.ok(step(state, [NEUTRAL, press('ULT')], config).some(event => event.actionId === 'frog-ascend'));
-  const pendingWave = structuredClone(cat.attack);
+  const blocked = step(state, [NEUTRAL, press('ULT')], config);
+  assert.ok(blocked.some(event => event.source === 1 && event.ultimateReason === 'cinematic'));
+  assert.equal(naiva.energy, MAX_ENERGY);
+  assert.equal(naiva.attack, null);
+
+  advanceUntil(state, config, () => Boolean(state.cutIn), awakening.cutIn.at + 1);
+  assert.equal(state.cutIn.source, 0);
+  const frogDuringAwakening = structuredClone(naiva);
+  const awakeningStart = state.arenaFrame;
+  const timeBeforeAwakening = state.remaining;
+  replay(state, config, awakening.cutIn.duration);
+  assert.equal(state.cutIn, undefined);
+  assert.equal(state.arenaFrame, awakeningStart);
+  assert.equal(state.remaining, timeBeforeAwakening);
+  assert.deepEqual(naiva, frogDuringAwakening);
+  assert.equal(cat.energy, 0);
+  assert.equal(cat.tearUnits, tears);
+
+  assert.ok(step(state, [NEUTRAL, press('ULT')], config).some(event => event.actionId === ascension.id));
+  const pendingAwakening = structuredClone(cat.attack);
   const frogStart = state.arenaFrame;
   const timeBeforeFrog = state.remaining;
-
-  replay(state, config, WHALE_RULES.cinematic);
-  assert.deepEqual(cat.attack, pendingWave);
+  replay(state, config, ascension.startup - naiva.attack.frame);
+  assert.deepEqual(cat.attack, pendingAwakening);
   assert.equal(state.arenaFrame, frogStart);
   assert.equal(state.remaining, timeBeforeFrog);
-  assert.equal(cat.energy, 0);
-  assert.equal(cat.tearUnits, tears);
   assert.equal(naiva.energy, 0);
   assert.equal(naiva.ascendUntil, frogStart + FROG_RULES.buffTicks);
-
-  advanceUntil(state, config, () => Boolean(state.cutIn), wave.cutIn.at + 1);
-  assert.equal(state.cutIn.source, 0);
-  const frogDuringWave = structuredClone(naiva);
-  const waveStart = state.arenaFrame;
-  const timeBeforeWave = state.remaining;
-  replay(state, config, wave.cutIn.duration);
-  assert.equal(state.cutIn, undefined);
-  assert.equal(state.arenaFrame, waveStart);
-  assert.equal(state.remaining, timeBeforeWave);
-  assert.deepEqual(naiva, frogDuringWave);
-  assert.equal(cat.energy, 0);
-  assert.equal(cat.tearUnits, tears);
-
-  advanceUntil(state, config, () => cat.attack === null, wave.startup + wave.active + wave.recovery + 2);
-  assert.equal(naiva.ascendUntil, frogStart + FROG_RULES.buffTicks);
-  assert.equal(naiva.energy, frogDuringWave.energy);
-  assert.ok(state.arenaFrame > waveStart);
+  advanceUntil(state, config, () => cat.attack === null, awakening.startup + awakening.active + awakening.recovery + 2);
+  assert.equal(cat.joAwakened, true);
 });
 
 test('Whale’s pool cinematic pauses Gaga’s deployed turret and lets both systems resume from a snapshot', () => {
@@ -191,7 +185,6 @@ test('Whale’s pool cinematic pauses Gaga’s deployed turret and lets both sys
 
 const production = [whale, frog, banana, gaga];
 const launchers = production.filter(entry => entry.fighter.actions.some(a => a.slot === 'A' && a.direction === 'up'));
-const tacticals = production.filter(entry => entry.fighter.actions.some(a => a.slot === 'ULT' && a.direction === 'up'));
 const dummy = { fighter: testFighter };
 const vertical = (key, y) => ({ ...press(key), y });
 
@@ -260,10 +253,10 @@ test('roles with an authored launcher can confirm early J into jump cancel and a
   }
 });
 
-test('production O and W+O consult the current stock and S+O never spends an unbound stock', () => {
+test('production O checks the current stock while directional O stays unbound', () => {
   for (const entry of production) {
     for (const seat of [0, 1]) {
-      for (const [direction, y, cost] of [[undefined, 0, MAX_ENERGY], ['up', -1, ENERGY_PER_STOCK], ['down', 1, 0]]) {
+      for (const [direction, y, expectedCost] of [[undefined, 0, MAX_ENERGY], ['up', -1, 0], ['down', 1, 0]]) {
         for (const energy of [0, 100, 200, 300]) {
           const fighters = seat === 0 ? [entry, dummy] : [dummy, entry];
           const { config, state } = match(fighters, 600);
@@ -272,7 +265,6 @@ test('production O and W+O consult the current stock and S+O never spends an unb
           const frozen = structuredClone(state);
           const availability = ultimateAvailability(state, config, seat, direction);
           assert.deepEqual(state, frozen);
-          const expectedCost = ['banana','frog','whale'].includes(entry.fighter.id) && direction === 'up' ? 0 : cost;
           assert.equal(availability.cost, expectedCost);
           const command = vertical('ULT', y);
           const events = step(state, seat === 0 ? [command, NEUTRAL] : [NEUTRAL, command], config);
@@ -313,26 +305,19 @@ test('exclusive entrances clash at equal cost and the higher stock wins symmetri
       assert.deepEqual(mirror.state.fighters.map(fighter => fighter.attack), [null, null]);
     }
   }
-  const { state, config } = match([whale, gaga], 600);
-  state.fighters.forEach(fighter => { fighter.energy = ENERGY_PER_STOCK; });
-  const events = step(state, [vertical('ULT', -1), vertical('ULT', -1)], config);
-  assert.deepEqual(events.filter(event => event.kind === 'ultimate').map(event => event.source), [1]);
-  assert.deepEqual(state.fighters.map(fighter => fighter.energy), [ENERGY_PER_STOCK, 0]);
-});
-
-test('authored one-stock ultimates threaten close range, can be blocked and keep their cost on a miss', () => {
-  for (const entry of tacticals) {
-    for (const [distance, defense, outcome] of [[84, NEUTRAL, 'hit'], [84, guard, 'block'], [650, NEUTRAL, undefined]]) {
-      const { state, config } = match([entry, dummy], distance);
-      const caster = state.fighters[0];
-      caster.energy = ENERGY_PER_STOCK;
-      const action = ultimateAvailability(state, config, 0, 'up').action;
-      const start = step(state, [vertical('ULT', -1), defense], config);
-      assert.ok(start.some(event => event.kind === 'ultimate' && event.actionId === action.id));
-      const events = advance(state, config, 45, [NEUTRAL, defense]);
-      assert.equal(events.find(event => event.kind === 'hit' || event.kind === 'block')?.kind, outcome, entry.fighter.id);
-      assert.equal(caster.energy, 0, entry.fighter.id);
-    }
+  for (const bananaSeat of [0, 1]) {
+    const gagaSeat = 1 - bananaSeat;
+    const { state, config } = match(bananaSeat === 0 ? [banana, gaga] : [gaga, banana], 600);
+    const [cat, engineer] = [state.fighters[bananaSeat], state.fighters[gagaSeat]];
+    cat.joAwakened = true;
+    cat.energy = 2 * ENERGY_PER_STOCK;
+    engineer.energy = MAX_ENERGY;
+    const events = step(state, [press('ULT'), press('ULT')], config);
+    assert.ok(events.some(event => event.source === bananaSeat && event.ultimateReason === 'contested'));
+    assert.deepEqual(events.filter(event => event.kind === 'ultimate').map(event => event.source), [gagaSeat]);
+    assert.equal(cat.energy, 2 * ENERGY_PER_STOCK);
+    assert.equal(engineer.energy, 0);
+    assert.equal(state.summon?.source, gagaSeat);
   }
 });
 

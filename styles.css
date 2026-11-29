@@ -2625,6 +2625,56 @@ kbd {
 
 .tear-row[data-resource="mana"] .tear-track i { background: linear-gradient(90deg,#146bd8,#35cfff); }
 
+.skill-cd {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(24px, 2.55cqw, 36px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #14101ee6;
+  box-shadow: 0 0 0 1.5px var(--p5-white), 2px 2px 0 var(--p5-black);
+}
+.skill-cd[hidden] { display: none; }
+.skill-cd svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.skill-cd-bg {
+  fill: none;
+  stroke: #ffffff24;
+  stroke-width: 3.4;
+}
+.skill-cd-ring {
+  fill: none;
+  stroke: var(--p5-yellow);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+}
+.skill-cd-inner {
+  position: relative;
+  display: grid;
+  place-items: center;
+  line-height: .95;
+  text-align: center;
+  font-style: italic;
+  font-weight: 950;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px #000;
+}
+.skill-cd-inner b {
+  color: var(--p5-white);
+  font-size: clamp(7px, .68cqw, 10px);
+}
+.skill-cd-inner small {
+  color: var(--p5-yellow);
+  font-size: clamp(6px, .6cqw, 9px);
+}
+
 .quick-moves { position:fixed; right:12px; top:12px; z-index:15; max-width:min(440px, calc(100vw - 24px)); max-height:45vh; overflow:auto; display:flex; gap:1rem; padding:.65rem; background:#15162bf2; border:2px solid #ffe66d; color:white; box-shadow:5px 5px #101020; font-size:12px; line-height:1.25; }
 .quick-moves[hidden] { display:none; }
 .quick-moves dl { margin:.4rem 0; }

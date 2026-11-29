@@ -17,7 +17,7 @@ export const bananaActionIds = {
 } as const;
 
 export const bananaAdditionalActionIds = {
-  airClaw: 'banana-air-claw', airPressure: 'banana-air-pressure', burst: 'banana-close-burst'
+  airClaw: 'banana-air-claw'
 } as const;
 
 export const bananaComboNames = ['左爪挠挠', '右爪挠挠', '蕉头顶撞', '嚎啕震开'];
@@ -86,7 +86,7 @@ const normalMoves: NormalMove[] = [
   {
     id: bananaActionIds.joSlide, name: '重拳破甲', slot: 'A', direction: 'down', posture: 'ground', linkOnly: true, guardBreaker: true,
     startup: 13, active: 4, recovery: 19,
-    hitbox: { x: 16, y: -74, w: 120, h: 68 },
+    hitbox: { x: 16, y: -124, w: 285, h: 118 },
     damage: 94, hitstun: 28, blockstun: 13, guardCost: 17, push: 12, lift: 0,
     stop: 4, advance: 0, activeAdvance: 24, pose: 'sweep', swingOnActive: true,
     standAttack: 'hook', impact: 'heavy', cancelOnHit: ['C'],
@@ -174,14 +174,13 @@ const pressure: SignatureMove = {
   hitbox: pressureBox,
   hitTimeline: [{ from: 4, to: 16, group: 'spray', boxes: [pressureBox] }],
   feedback: { color: '#8beaff', shake: 8 },
-  damage: 32, hitstun: 8, blockstun: 5, guardCost: 5, push: 2, lift: 0,
+  damage: 38, hitstun: 12, blockstun: 6, guardCost: 6, push: 2, lift: 0,
   stop: 0, advance: 0, pose: 'strike', swingOnActive: true, impact: 'light',
   joReplacement: bananaActionIds.joSheerHeart
 };
 
 const signatureMoves: SignatureMove[] = [
   pressure,
-  { ...pressure, id: bananaAdditionalActionIds.airPressure, name: '空中高压眼泪', posture: 'air', direction: 'down' },
   {
     id: bananaActionIds.tear, name: '空中水球', slot: 'B', posture: 'air', tearCost: 10,
     startup: 6, active: 1, recovery: 14,
@@ -253,18 +252,12 @@ const signatureMoves: SignatureMove[] = [
     damage: 115, hitstun: 32, blockstun: 14, guardCost: 28, push: 18, lift: 14, knockdown: true,
     stop: 6, advance: 0, pose: 'strike', swingOnActive: true, impact: 'heavy',
     feedback: { color: '#fde047', shake: 16, flash: .9, sound: 'heavy' }
-  },
-  {
-    id: bananaAdditionalActionIds.burst, name: '回身泪爆', slot: 'B', direction: 'down', posture: 'ground', tearCost: 18,
-    startup: 7, active: 3, recovery: 19,
-    hitbox: { x: -94, y: -123, w: 188, h: 120 }, radial: true,
-    damage: 96, hitstun: 24, blockstun: 12, guardCost: 18, push: 15, lift: 0,
-    stop: 5, advance: 0, pose: 'rise', impact: 'medium', feedback: { color: '#8beaff', shake: 4 }
   }
 ];
 
 const wave: SignatureMove = {
   id: bananaActionIds.wave, name: '泪海滔天', slot: 'C', direction: 'up', posture: 'ground', tearCost: 24,
+  requiresNormal: true,
   startup: 16, active: 1, recovery: 24,
   hitbox: { x: 0, y: 0, w: 0, h: 0 }, hitTimeline: [],
   projectile: { kind: 'wave', x: 105, y: -98, vx: 22, vy: 0, gravity: 0,
@@ -286,8 +279,8 @@ const joAwaken: Omit<ActionDefinition, 'slot' | 'energyCost'> = {
 
 const theWorld: Omit<ActionDefinition, 'slot' | 'energyCost'> = {
   id: bananaActionIds.theWorld, name: '世界·时间停止', posture: 'ground',
-  requiresJo: true, timeStop: { teleportAt: 42, flickAt: 72, releaseAt: 144, range: 380 },
-  startup: 144, active: 1, recovery: 16,
+  requiresJo: true, timeStop: { teleportAt: 90, flickAt: 135, releaseAt: 246 },
+  startup: 246, active: 1, recovery: 16,
   hitbox: { x: 0, y: 0, w: 0, h: 0 }, hitTimeline: [],
   damage: 275, hitstun: 38, blockstun: 20, guardCost: 30, push: 34, lift: 18, knockdown: true,
   stop: 8, advance: 0, pose: 'finish', swingOnActive: true, impact: 'heavy',

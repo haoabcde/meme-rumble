@@ -232,7 +232,7 @@ function validateMoves(owner: string, actions: FighterAction[], audio: FighterAu
       if (action.energyCost !== undefined && !validEnergy(action.energyCost)) {
         throw Error(where + ' 的技能能量消耗须为 0–' + MAX_ENERGY + ' 的整数');
       }
-      if (action.slot !== 'ULT' && (action.energyCost ?? 0) > 0) {
+      if (action.slot === 'A' && (action.energyCost ?? 0) > 0) {
         throw Error(where + ' 的普通动作不能消耗杀气');
       }
       if (action.slot === 'ULT') {

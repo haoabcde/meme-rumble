@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { createMatch, step, ultimateAvailability } from '../dist/core/match.js';
 import { arenas } from '../dist/content/arenas.js';
 import { rules, testFighter } from '../dist/content/demo.js';
-import { banana, bananaActionIds, bananaAdditionalActionIds } from '../dist/content/fighters/banana.js';
+import { banana, bananaActionIds } from '../dist/content/fighters/banana.js';
 import { frog } from '../dist/content/fighters/frog.js';
 import { gaga, gagaActionIds } from '../dist/content/fighters/gaga.js';
 import { whale } from '../dist/content/fighters/whale.js';
@@ -40,7 +40,7 @@ function advance(state, config, ticks, inputs = [NEUTRAL, NEUTRAL]) {
 
 test('legacy skill archive preserves every pre-rework skill and rule constant', () => {
   assert.equal(LEGACY_ARCHIVE_BASELINE, 'origin/main@871cdb1');
-  assert.equal(LEGACY_BANANA_SKILLS.burst1StockUlt.id, bananaAdditionalActionIds.burst);
+  assert.equal(LEGACY_BANANA_SKILLS.burst1StockUlt.id, 'banana-close-burst');
   assert.equal(LEGACY_BANANA_SKILLS.wave3StockUlt.energyCost, MAX_ENERGY);
   assert.equal(LEGACY_BANANA_SKILLS.theWorldGlobalUlt.startup, 246);
   assert.equal(LEGACY_FROG_RULES.buffTicks, 900);
@@ -48,15 +48,15 @@ test('legacy skill archive preserves every pre-rework skill and rule constant', 
   assert.equal(LEGACY_GAGA_SKILLS.xiraniteGuard.active, 20);
 });
 
-test('Banana rework separates skills and ultimates: S+U burst, W+I wave, O lasting JO, JO O 2-bar The World', () => {
+test('Banana rework separates skills and ultimates: S+U pressure, W+I wave, O lasting JO, JO O 2-bar The World', () => {
   const { state, config } = makeMatch([banana.fighter, testFighter], 100);
   const [cat, dummy] = state.fighters;
 
-  // S+U triggers 回身泪爆 using 18 tears and 0 energy.
+  // S+U falls back to pressure, which spends 16 tears and no energy.
   const startTears = cat.tearUnits / TEAR_UNITS_PER_POINT;
   step(state, [press('B', 1), NEUTRAL], config);
-  assert.equal(cat.attack.id, bananaAdditionalActionIds.burst);
-  assert.equal(cat.tearUnits / TEAR_UNITS_PER_POINT, startTears - 18);
+  assert.equal(cat.attack.id, bananaActionIds.pressure);
+  assert.equal(cat.tearUnits / TEAR_UNITS_PER_POINT, startTears - 16);
   assert.equal(cat.energy, 0);
   advance(state, config, 35);
 
@@ -82,27 +82,31 @@ test('Banana rework separates skills and ultimates: S+U burst, W+I wave, O lasti
   assert.equal(cat.joAwakened, true);
   assert.equal(cat.joUntil, undefined);
 
-  // While JO is active, O swaps to The World (2 stocks) and respects 380 range.
+  // While JO is active, O swaps to The World (2 stocks), with no distance limit.
   const oJo = ultimateAvailability(state, config, 0);
   assert.equal(oJo.action.id, bananaActionIds.theWorld);
   assert.equal(oJo.cost, 2 * ENERGY_PER_STOCK);
 
-  // Out of 380 range: whiffs cleanly without freezing opponent.
   cat.energy = 2 * ENERGY_PER_STOCK;
   dummy.x = cat.x + 600;
-  const missEvents = step(state, [press('ULT'), NEUTRAL], config);
-  assert.equal(state.timeStop, undefined);
-  assert.ok(missEvents.some(e => e.kind === 'whiff'));
+  const startEvents = step(state, [press('ULT'), NEUTRAL], config);
+  assert.ok(state.timeStop);
+  assert.ok(startEvents.some(event => event.kind === 'time-stop-start'));
   assert.equal(cat.energy, 0);
-  advance(state, config, 30);
+  advance(state, config, 280);
 
-  // Respects knockdown/rise protection: The World never strips opp.recovery!
+  // The World preserves an opponent's existing knockdown protection.
   cat.energy = 2 * ENERGY_PER_STOCK;
   dummy.x = cat.x + 250;
   dummy.recovery = { phase: 'down', remaining: 25 };
   step(state, [press('ULT'), NEUTRAL], config);
-  assert.equal(state.timeStop, undefined);
+  assert.ok(state.timeStop);
   assert.equal(dummy.recovery.phase, 'down');
+  const protectedHp = dummy.hp;
+  const protectedEvents = advance(state, config, 246);
+  assert.ok(protectedEvents.some(event => event.kind === 'time-stop-release'));
+  assert.ok(!protectedEvents.some(event => event.kind === 'hit' && event.actionId === bananaActionIds.theWorld));
+  assert.equal(dummy.hp, protectedHp);
 
   // It stays active well beyond the former 840-frame limit.
   advance(state, config, 1800);
@@ -113,7 +117,7 @@ test('Banana rework separates skills and ultimates: S+U burst, W+I wave, O lasti
   assert.equal(Boolean(state.fighters[0].joAwakened), false, 'new rounds reset the form');
 });
 
-test('Banana wave costs tears, has a shared 60-frame cooldown, and works in JO without a cut-in', () => {
+test('Banana wave costs tears, has a 60-frame cooldown and is exclusive to normal form', () => {
   const wave = banana.fighter.actions.find(action => action.id === bananaActionIds.wave);
   assert.equal(wave.damage, 140);
   assert.equal(wave.projectile.vx, 22);
@@ -127,6 +131,11 @@ test('Banana wave costs tears, has a shared 60-frame cooldown, and works in JO w
     cat.tearUnits = 100 * TEAR_UNITS_PER_POINT;
     const frame = state.arenaFrame;
     step(state, [press('C', -1), NEUTRAL], config);
+    if (jo) {
+      assert.equal(cat.attack.id, bananaActionIds.kqBomb);
+      assert.equal(cat.bananaWaveCooldownUntil, undefined);
+      continue;
+    }
     assert.equal(cat.attack.id, bananaActionIds.wave);
     assert.equal(cat.bananaWaveCooldownUntil, state.arenaFrame + 60);
     assert.equal(cat.energy, 0);
@@ -269,12 +278,22 @@ test('Gaga cooldowns and blockable range-limited crystal shatter work determinis
   const [engineer, dummy] = state.fighters;
 
   // Turret cooldown (180 frames)
+  engineer.energy = ENERGY_PER_STOCK;
   dummy.x = 2000;
   step(state, [press('C'), NEUTRAL], config);
   advance(state, config, 45);
   const refused = step(state, [press('C'), NEUTRAL], config);
   assert.ok(refused.some(e => e.kind === 'skill-unavailable'));
   assert.equal(engineer.attack, null);
+
+  // A sword wave has 30 extra cooldown ticks after its recovery.
+  const swordWave = gaga.fighter.actions.find(action => action.id === gagaActionIds.swordSlash);
+  step(state, [press('B'), NEUTRAL], config);
+  const readyAt = state.arenaFrame + swordWave.startup + swordWave.active + swordWave.recovery + 30;
+  assert.equal(engineer.gagaSwordCooldownUntil, readyAt);
+  advance(state, config, swordWave.startup + swordWave.active + swordWave.recovery);
+  assert.ok(step(state, [press('B'), NEUTRAL], config).some(event =>
+    event.kind === 'skill-unavailable' && event.actionId === swordWave.id));
 
   // Crystal shatter is blockable and capped at 900 units.
   dummy.x = engineer.x + 150;
@@ -367,7 +386,7 @@ test('whale mana gates tornado and eating rice restores mana deterministically',
 
 test('rebound directional skills select the same actions on both sides', () => {
   const cases = [
-    [gaga.fighter, 'B', 1, 'gaga-ground-pole-throw'],
+    [gaga.fighter, 'B', 1, gagaActionIds.swordSlash],
     [gaga.fighter, 'C', 1, 'gaga-xiranite-guard'],
     [whale.fighter, 'C', -1, 'tornado-up']
   ];
@@ -529,10 +548,10 @@ test('S+K on a platform drops through without starting a guard breaker', () => {
   }
 });
 
-test('releasing S discards buffered S+J and S+U, while held S still executes them', () => {
+test('releasing S discards buffered S+J and S+I, while held S still executes them', () => {
   const cases = [
     [banana.fighter, 'A', bananaActionIds.slide],
-    [gaga.fighter, 'B', gagaActionIds.groundThrow]
+    [gaga.fighter, 'C', gagaActionIds.xiraniteGuard]
   ];
   for (const [definition, key, expected] of cases) {
     for (const release of [false, true]) {

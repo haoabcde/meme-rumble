@@ -31,9 +31,10 @@ const cryEnergyPer10Ticks = 3;
 const cryUnitsPerTick = 24;
 const turretCooldownTicks = 180;
 const pylonCooldownTicks = 360;
+const gagaSwordCooldownTicks = 30;
 const remoteDetonateRange = 900;
-const sprayUnitsPerTick = 10;
-const sprayHitInterval = 18;
+const sprayUnitsPerTick = 20;
+const sprayHitInterval = 10;
 const spraySpeed = .45;
 const slowedSpeed = .55;
 
@@ -480,10 +481,13 @@ export function ultimateAvailability(state: MatchState, config: MatchConfig, sea
       ((action.cutIn || action.summon || action.timeStop) && (fighter.dash || fighter.push)) || !frogCanStart(action, fighter, state)) {
     return { ...check, reason: 'recovery' };
   }
-  if ((action.cutIn || action.summon || action.timeStop) && (state.summon || state.timeStop || seats.some(source => {
+  const pendingCutIn = seats.some(source => {
     const pending = attackFor(config, state, source)?.cutIn;
     return pending && state.fighters[source].attack!.frame < pending.at;
-  }))) return { ...check, reason: 'cinematic' };
+  });
+  // A frozen entrance must not start on top of an already committed cut-in.
+  if (((action.cutIn || action.summon || action.timeStop) && (state.summon || state.timeStop || pendingCutIn)) ||
+      (action.cinematicFreeze && pendingCutIn)) return { ...check, reason: 'cinematic' };
   if (fighter.energy < cost) return { ...check, reason: 'energy' };
   if ((fighter.tearUnits ?? 0) < (action.tearCost ?? 0) * TEAR_UNITS_PER_POINT) {
     return { ...check, reason: 'tears' };
@@ -762,7 +766,9 @@ function updateControl(
   const canChain = f.attack && isAttack(previousAction) && (f.attack.guardLinked ||
     (previousAction.chainAfter !== undefined && f.attack.frame >= previousAction.chainAfter));
   const postureMoves = definition.actions.filter(action =>
-    action.slot !== 'ULT' && !(isAttack(action) && (action.summon || action.cutIn || action.timeStop)) && postureMatches(action, f));
+    action.slot !== 'ULT' && !(isAttack(action) && (action.summon || action.cutIn || action.timeStop)) &&
+    !(isAttack(action) && action.requiresNormal && f.joAwakened) &&
+    !(isAttack(action) && action.requiresJo && !f.joAwakened) && postureMatches(action, f));
   const candidates = postureMoves.filter(action =>
     (f.attack ? (isAttack(previousAction) && previousAction.channel === 'cry' && action.id === 'banana-tilting-tear-sea') || cancels?.includes(action.id) || cancels?.includes(action.slot) ||
       (canChain && action.linkOnly && action.slot === previousAction?.slot && previousAction.cancelOnHit?.includes(action.id))
@@ -806,6 +812,11 @@ function updateControl(
       f.buffer = f.buffer.filter(item => item.sampledAt !== command.sampledAt);
       return;
     }
+    if (action.id === 'gaga-sword-slash' && (f.gagaSwordCooldownUntil ?? 0) > state.arenaFrame) {
+      events.push({ kind: 'skill-unavailable', source: seat, x: f.x, y: f.y, actionId: action.id, requirement: 'recovery' });
+      f.buffer = f.buffer.filter(item => item.sampledAt !== command.sampledAt);
+      return;
+    }
     if (!frogCanStart(action, f, state)) {
       events.push({ kind: 'skill-unavailable', source: seat, x: f.x, y: f.y, actionId: action.id,
         requirement: f.ground ? 'recovery' : 'ground' });
@@ -822,7 +833,7 @@ function updateControl(
     if (f.ground && !f.attack && command.x) {
       f.facing = action.direction === 'back' ? sideToward(f, opponent) : command.x;
     }
-    if (!startAction(f, selectedAction, seat, events)) {
+    if (!startAction(f, selectedAction, seat, events, isAttack(selectedAction) ? selectedAction.energyCost ?? 0 : 0)) {
       f.buffer = f.buffer.filter(item => item !== command);
       continue;
     }
@@ -831,6 +842,9 @@ function updateControl(
     if (selectedId === 'banana-tilting-tear-sea') f.bananaWaveCooldownUntil = state.arenaFrame + 60;
     if (turretKind) (f.turretCooldownUntil ??= {})[turretKind] = state.arenaFrame + turretCooldownTicks;
     if (isAttack(selectedAction) && selectedAction.plantPylon) f.pylonCooldownUntil = state.arenaFrame + pylonCooldownTicks;
+    if (selectedId === 'gaga-sword-slash' && isAttack(selectedAction)) {
+      f.gagaSwordCooldownUntil = state.arenaFrame + selectedAction.startup + selectedAction.active + selectedAction.recovery + gagaSwordCooldownTicks;
+    }
     if (definition.id === 'frog' && isAttack(action)) startFrog(action, f, state, config, seat);
     const attack = isAttack(action) ? action : undefined;
     if (attack?.channel && !isHeld(input, action.slot)) f.attack!.released = true;

@@ -358,13 +358,14 @@ test('Gaga U and I use the final recovery window after a hit or whiff', () => {
       for (const [key, actionId, y] of [
         ['B', 'gaga-sword-slash', 0],
         ['C', 'gaga-turret-deploy', 0],
-        ['B', 'gaga-ground-pole-throw', 1]
+        ['B', 'gaga-sword-rise', -1]
       ]) {
         for (const lead of [12, 13]) {
           const settings = trainingOn(arenas.at(-1));
           settings.fighters[seat] = gaga;
           const state = begin(settings);
           const player = state.fighters[seat];
+          player.energy = 50;
           if (didHit) closeDistance(state);
           step(state, inputForSeat(seat, input(['A'])), settings);
           if (didHit) {
@@ -377,7 +378,7 @@ test('Gaga U and I use the final recovery window after a hit or whiff', () => {
           step(state, inputForSeat(seat, input([key], 0, y)), settings);
           assert.equal(player.attack.id, jab.id);
           stepFor(state, lead - 2, inputForSeat(seat, input([], 0, y)), settings);
-          step(state, inputForSeat(seat, input([], player.facing)), settings);
+          step(state, inputForSeat(seat, input([], player.facing, y)), settings);
           assert.equal(player.attack?.id, lead === 12 ? actionId : undefined);
         }
       }
