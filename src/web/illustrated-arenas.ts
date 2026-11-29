@@ -5,6 +5,12 @@ import broadcastArt from '../../assets/arenas/broadcast-long-master.webp';
 import villageArt from '../../assets/arenas/village-selected.webp';
 import mistArt from '../../assets/arenas/mist-street-reference.webp';
 import layeredArt from '../../assets/arenas/layered-street-high.webp';
+import villageSky from '../../assets/arenas/sky-village-v1.webp';
+import mistSky from '../../assets/arenas/sky-mist-v1.webp';
+import layeredSky from '../../assets/arenas/sky-layered-v1.webp';
+import dormSky from '../../assets/arenas/sky-dorm-v1.webp';
+import harborSky from '../../assets/arenas/sky-harbor-v1.webp';
+import stationSky from '../../assets/arenas/sky-station-v1.webp';
 import type { ArenaDefinition } from '../core/types.js';
 import { paintTheatre } from './theatre-layout.js';
 import { decodeImage } from './image-loader.js';
@@ -39,6 +45,7 @@ const scenes = new Map<string, Illustration>([
     // Keep the playable part of the sky at roughly the same vertical scale
     // as the decks. Extra height is confined to the distant top of the sky.
     { row: 50, rise: 1021 },
+    { row: 263, rise: 633, lips: [['gantry-beam', 243, 1826, 263]] },
     { row: 399, rise: 386, lips: [['west-gallery', 248, 726, 399], ['east-gallery', 1373, 1831, 399]] },
     { row: 473, rise: 256, lips: [['gangway', 381, 1698, 473]] },
     { row: 540, rise: 128, lips: [['loading', 155, 992, 540], ['east-loading', 1088, 1936, 540]] },
@@ -55,13 +62,28 @@ const scenes = new Map<string, Illustration>([
   ['broadcast-ring', illustration(broadcastArt, [])]
 ]);
 
+
+// Separate illustrated sky plates extend the scene while leaving the original
+// playable architecture and its collision registration untouched.
+const skies = new Map<string, HTMLImageElement>([
+  ['spring-village', villageSky], ['mist-street', mistSky], ['layered-street', layeredSky],
+  ['dorm-roof', dormSky], ['harbor', harborSky], ['star-station', stationSky]
+].map(([id, src]) => {
+  const image = new Image();
+  image.src = src;
+  return [id, image];
+}));
+
+
 const sceneCache = new Map<ArenaDefinition, HTMLCanvasElement>();
 
 export async function prepareArenaArt(id: string) {
   const scene = scenes.get(id);
   if (!scene) return;
   scene.image.fetchPriority = 'high';
-  await decodeImage(scene.image);
+  const sky = skies.get(id);
+  if (sky) sky.fetchPriority = 'high';
+  await Promise.all([decodeImage(scene.image), ...(sky ? [decodeImage(sky)] : [])]);
 }
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -177,13 +199,16 @@ function registerScene(arena: ArenaDefinition, { image, bands, shaft }: Illustra
   canvas.width = arena.width;
   canvas.height = arena.height;
   const ctx = canvas.getContext('2d', { alpha: false })!;
-  const source = arena.id === 'harbor' ? harborArtwork(image) : image;
+  const source = featherSkyEdge(image, arena.id, arena.id === 'harbor' ? harborArtwork(image) : image);
   ctx.scale(canvas.width / arena.width, canvas.height / arena.height);
   // Keep the first sky strip near the same scale as the image instead of
   // stretching its first 50 pixels to fill the entire upper playfield.
   const skyScale = arena.width / image.naturalWidth;
   const skyTop = Math.max(0, arena.floor - bands[0].rise - bands[0].row * skyScale);
-  if (skyTop > 0) drawSkyExtension(ctx, image, arena.width, skyTop, skyScale);
+  if (skyTop > 0) {
+    drawSkyExtension(ctx, image, skies.get(arena.id), arena.width, skyTop, skyScale);
+    drawTreeCap(ctx, image, arena.id, arena.width, skyTop, skyScale);
+  }
   const rows = lockVerticalLines([
     { row: 0, rise: arena.floor - skyTop },
     ...bands,
@@ -204,49 +229,92 @@ function registerScene(arena: ArenaDefinition, { image, bands, shaft }: Illustra
   return canvas;
 }
 
-// Extend the sky without stretching a single image row into tall vertical streaks.
-// Reflect a short strip at native scale so the join matches every pixel, then
-// fade it into the average sky colour before the reflected details repeat.
-const skyColours = new WeakMap<HTMLImageElement, [number, number, number]>();
-function skyColour(image: HTMLImageElement): [number, number, number] {
-  const cached = skyColours.get(image);
-  if (cached) return cached;
-  const sample = document.createElement('canvas');
-  sample.width = 128; sample.height = 1;
-  const context = sample.getContext('2d')!;
-  context.drawImage(image, 0, 0, image.naturalWidth, 1, 0, 0, sample.width, 1);
-  const pixels = context.getImageData(0, 0, sample.width, 1).data;
-  const sum = [0, 0, 0];
-  for (let i = 0; i < pixels.length; i += 4) for (let c = 0; c < 3; c++) sum[c] += pixels[i + c];
-  const colour: [number, number, number] = sum.map(value => Math.round(value / sample.width)) as [number, number, number];
-  skyColours.set(image, colour);
-  return colour;
+// The upper edge of the original artwork is feathered over the new sky.
+// Only sky pixels are affected; architecture and registered platforms are below.
+const skyBlendRows = 128;
+const treeZones: Record<string, readonly [number, number][]> = {
+  'spring-village': [[0, .29], [.86, 1]], 'layered-street': [[0, .25]],
+  'mist-street': [[0, .1]], 'dorm-roof': [[0, .08], [.92, 1]]
+};
+function foliageOpacity(id: string, nx: number, r: number, g: number, b: number) {
+  let zone = 0;
+  for (const [left, right] of treeZones[id] ?? []) {
+    if (nx >= left && nx <= right) {
+      const distance = left === 0 ? right - nx : nx - left;
+      zone = Math.max(zone, Math.min(1, distance / .035));
+    }
+  }
+  const blue = b - Math.max(r, g);
+  return Math.max(0, Math.min(1, (65 - blue) / 40)) * zone;
 }
-function drawSkyExtension(ctx: CanvasRenderingContext2D, image: HTMLImageElement, width: number, top: number, scaleY: number) {
-  const [r, g, b] = skyColour(image);
-  const sky = `rgb(${r},${g},${b})`;
-  const reflection = Math.min(top, 96 * scaleY);
-  const gradient = ctx.createLinearGradient(0, 0, 0, Math.max(1, top - reflection));
-  gradient.addColorStop(0, `rgb(${Math.round(r * .75)},${Math.round(g * .8)},${Math.round(b * .9)})`);
-  gradient.addColorStop(1, sky);
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, width, top);
-  ctx.save();
-  ctx.translate(0, top);
-  ctx.scale(1, -1);
-  ctx.drawImage(image, 0, 0, image.naturalWidth, reflection / scaleY, 0, 0, width, reflection);
-  ctx.restore();
-  const fade = ctx.createLinearGradient(0, top - reflection, 0, top);
-  fade.addColorStop(0, sky);
-  fade.addColorStop(.45, `rgba(${r},${g},${b},.82)`);
-  fade.addColorStop(1, `rgba(${r},${g},${b},0)`);
-  ctx.fillStyle = fade;
-  ctx.fillRect(0, top - reflection, width, reflection);
+const capRows = 84;
+const capCache = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
+function drawTreeCap(ctx: CanvasRenderingContext2D, tree: HTMLImageElement | undefined,
+  id: string, width: number, top: number, scaleY: number) {
+  if (!tree?.naturalWidth || !top) return;
+  let cap = capCache.get(tree);
+  if (!cap) {
+    cap = document.createElement('canvas');
+    cap.width = tree.naturalWidth; cap.height = capRows;
+    const mask = cap.getContext('2d')!;
+    // Reflect only the original edge's foliage for a short, aligned continuation.
+    mask.translate(0, capRows);
+    mask.scale(1, -1);
+    mask.drawImage(tree, 0, 0, tree.naturalWidth, capRows, 0, 0, cap.width, capRows);
+    mask.setTransform(1, 0, 0, 1, 0, 0);
+    const pixels = mask.getImageData(0, 0, cap.width, capRows);
+    for (let y = 0; y < capRows; y++) for (let x = 0; x < cap.width; x++) {
+      const i = (y * cap.width + x) * 4;
+      const leaf = foliageOpacity(id, x / cap.width, pixels.data[i], pixels.data[i + 1], pixels.data[i + 2]);
+      pixels.data[i + 3] = Math.round(pixels.data[i + 3] * leaf * Math.min(1, (y + 1) / 24));
+    }
+    mask.putImageData(pixels, 0, 0);
+    capCache.set(tree, cap);
+  }
+  const height = Math.min(top, capRows * scaleY);
+  ctx.drawImage(cap, 0, top - height, width, height);
+}
+
+let featherCache: { image: HTMLImageElement; canvas: HTMLCanvasElement } | undefined;
+function featherSkyEdge(image: HTMLImageElement, id: string, source: CanvasImageSource = image): HTMLCanvasElement {
+  if (featherCache?.image === image) return featherCache.canvas;
+  if (featherCache) { featherCache.canvas.width = 1; featherCache.canvas.height = 1; }
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const ctx = canvas.getContext('2d')!;
+  ctx.drawImage(source, 0, 0);
+  // Preserve the original foliage rather than stretching or erasing it.
+  // Fade only the sky-coloured pixels near the original image's top edge.
+  const data = ctx.getImageData(0, 0, canvas.width, skyBlendRows);
+  for (let y = 0; y < skyBlendRows; y++) {
+    for (let x = 0; x < canvas.width; x++) {
+      const i = (y * canvas.width + x) * 4;
+      const nx = x / canvas.width;
+      const foliage = foliageOpacity(id, nx, data.data[i], data.data[i + 1], data.data[i + 2]);
+      const alpha = Math.max((y + 1) / skyBlendRows, foliage);
+      data.data[i + 3] = Math.round(data.data[i + 3] * alpha);
+    }
+  }
+  ctx.putImageData(data, 0, 0);
+  featherCache = { image, canvas };
+  return canvas;
+}
+function drawSkyExtension(ctx: CanvasRenderingContext2D, image: HTMLImageElement, sky: HTMLImageElement | undefined,
+  width: number, top: number, scaleY: number) {
+  if (!sky?.naturalWidth) return;
+  const bottom = top + skyBlendRows * scaleY;
+  const scale = Math.max(width / sky.naturalWidth, bottom / sky.naturalHeight);
+  const skyWidth = sky.naturalWidth * scale;
+  const skyHeight = sky.naturalHeight * scale;
+  ctx.drawImage(sky, (width - skyWidth) / 2, bottom - skyHeight, skyWidth, skyHeight);
 }
 
 export function drawIllustratedArena(ctx: CanvasRenderingContext2D, arena: ArenaDefinition) {
   const art = scenes.get(arena.id);
   if (!art?.image.naturalWidth) return false;
+  const sky = skies.get(arena.id);
+  if (sky && !sky.naturalWidth) return false;
   const wholeScene = arena.id === 'spring-village' ? { scaleY: 1.6, floorRow: 552 }
     : arena.id === 'mist-street' ? { scaleY: 1.3, floorRow: 604 }
     : arena.id === 'layered-street' ? { scaleY: 1.3, floorRow: 631 } : undefined;
@@ -255,8 +323,11 @@ export function drawIllustratedArena(ctx: CanvasRenderingContext2D, arena: Arena
     // space. Do not bend individual houses or introduce mesh seams here.
     const height = art.image.naturalHeight * wholeScene.scaleY;
     const top = arena.floor - wholeScene.floorRow * wholeScene.scaleY;
-    if (top > 0) drawSkyExtension(ctx, art.image, arena.width, top, wholeScene.scaleY);
-    ctx.drawImage(art.image, 0, top, arena.width, height);
+    if (top > 0) {
+      drawSkyExtension(ctx, art.image, sky, arena.width, top, wholeScene.scaleY);
+      drawTreeCap(ctx, art.image, arena.id, arena.width, top, wholeScene.scaleY);
+    }
+    ctx.drawImage(featherSkyEdge(art.image, arena.id), 0, top, arena.width, height);
     if (top + height < arena.height) {
       ctx.drawImage(art.image, 0, art.image.naturalHeight - 1, art.image.naturalWidth, 1,
         0, top + height, arena.width, arena.height - top - height);
@@ -305,5 +376,8 @@ export function drawIllustrationPreview(ctx: CanvasRenderingContext2D, arena: Ar
 
 export function redrawWhenIllustrationReady(arena: ArenaDefinition, redraw: () => void) {
   const art = scenes.get(arena.id);
-  if (art && !art.image.naturalWidth) void art.ready.then(redraw);
+  const sky = skies.get(arena.id);
+  if (art && (!art.image.naturalWidth || (sky && !sky.naturalWidth))) {
+    void Promise.all([art.ready, ...(sky ? [decodeImage(sky)] : [])]).then(redraw).catch(() => {});
+  }
 }

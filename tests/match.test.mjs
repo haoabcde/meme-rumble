@@ -669,6 +669,7 @@ test('all fighters can skip an intermediate platform with a second jump on both 
         const surfaces = [floor, ...route.map(id => arena.platforms.find(p => p.id === id))];
         for (let index = 0; index < surfaces.length - 2; index++) {
           const [from, middle, upper] = surfaces.slice(index, index + 3);
+          if (upper.id === 'gantry-beam') continue; // This double jump starts on the gallery itself.
           const left = Math.max(from.left, middle.left, upper.left);
           const right = Math.min(from.right, middle.right, upper.right);
           if (right - left < fighter.bodyWidth) continue;
@@ -984,10 +985,13 @@ function jumpTo(state, settings, from, to, seat = 0, landingX = state.fighters[s
   const target = aim(landingX, to.left, to.right);
   const launch = aim(target, from.left, from.right);
   moveOn(state, settings, from, launch, seat);
+  const doubleJump = to.id === 'gantry-beam';
   for (let frame = 0; frame < 60; frame++) {
     const direction = Math.abs(target - fighter.x) >= airSpeed ? Math.sign(target - fighter.x) : 0;
-    const events = step(state, inputForSeat(seat, input(frame === 0 ? ['jump'] : [], direction)), settings);
+    const atApex = doubleJump && frame > 0 && fighter.vy >= 0 && !fighter.airJumpUsed;
+    const events = step(state, inputForSeat(seat, input(frame === 0 || atApex ? ['jump'] : [], direction)), settings);
     if (frame === 0) assert.ok(events.some(event => event.kind === 'jump'));
+    if (atApex) assert.ok(events.some(event => event.kind === 'air-jump'));
     if (fighter.ground) break;
   }
   assert.equal(fighter.ground, to.id, settings.arena.name + ' / ' + from.id + ' → ' + to.id);
@@ -1530,6 +1534,42 @@ test('either harbor dock connects the freight decks to the trolley at its stoppi
     Object.assign(state.fighters[0], { ground: deck.id, y: deck.y, x });
     landAfter(state, input(['jump']), settings);
     assert.equal(state.fighters[0].ground, 'crane');
+  }
+});
+
+test('the harbor gantry requires a second jump from the trolley and supports walking and dropping through', () => {
+  const arena = arenas.find(a => a.id === 'harbor');
+  const trolley = arena.platforms.find(p => p.id === 'crane');
+  const beam = arena.platforms.find(p => p.id === 'gantry-beam');
+  const catwalk = arena.platforms.find(p => p.id === 'gangway');
+  for (const { fighter } of roster) {
+    const settings = { ...trainingOn(arena), fighters: [fighter, fighter] };
+    const state = begin(settings);
+    const actor = state.fighters[0];
+    state.fighters[1].x = arena.right;
+    const deck = platformAt(trolley, state.arenaFrame);
+    Object.assign(actor, { x: (deck.left + deck.right) / 2, y: deck.y, ground: deck.id });
+
+    const single = structuredClone(state);
+    landAfter(single, input(['jump']), settings);
+    assert.notEqual(single.fighters[0].ground, beam.id, fighter.id);
+
+    const control = (pressed = []) => step(state, [input(pressed), NEUTRAL], settings);
+    assert.ok(control(['jump']).some(event => event.kind === 'jump'), fighter.id);
+    for (let n = 0; n < 40 && actor.vy < 0; n++) control();
+    assert.ok(control(['jump']).some(event => event.kind === 'air-jump'), fighter.id);
+    for (let n = 0; n < 40 && actor.y >= beam.y; n++) {
+      control();
+      assert.equal(actor.ground, null, fighter.id);
+    }
+    assert.ok(actor.y < beam.y && actor.vy < 0, fighter.id);
+    for (let n = 0; n < 40 && !actor.ground; n++) control();
+    assert.equal(actor.ground, beam.id, fighter.id);
+    assert.equal(actor.y, beam.y, fighter.id);
+    moveOn(state, settings, beam, 2200);
+    stepFor(state, (430 - state.arenaFrame % 540 + 540) % 540, undefined, settings);
+    assert.deepEqual(landAfter(state, input(['jump'], 0, 1), settings).map(event => event.kind), ['drop']);
+    assert.equal(actor.ground, catwalk.id, fighter.id);
   }
 });
 
