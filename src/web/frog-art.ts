@@ -271,13 +271,13 @@ function drawCastEffects(g:CanvasRenderingContext2D,f:FighterState,state:MatchSt
   const age=state.arenaFrame-c.tick;
   if(c.id==='frog-laugh'||c.id==='frog-laugh-global'){
    const global=c.id==='frog-laugh-global',envelope=clamp(age/12)*clamp((65-age)/25);
-   const radius=global?config.arena.right-config.arena.left+config.arena.height:FROG_RULES.laughRadius*(c.powered?FROG_RULES.poweredLaughRange:1);
+   const radius=FROG_RULES.laughRadius*(global?FROG_RULES.wideLaughScale:1)*(c.powered?FROG_RULES.poweredLaughRange:1);
    if(c.powered&&layer==='back')goldMotif(g,1,c.x,c.y-65,Math.min(global?960:radius*2,200+age*19),.58*envelope,age*.022);
    for(const at of global?[32]:[16,26,36]){
-    const point=global?c:c.anchors?.find(a=>a.frame===at)??c;
+    const point=c.anchors?.find(a=>a.frame===at)??c;
     shockRing(g,point.x,point.y-65,radius,age-at,c.powered,layer);
    }
-   const point=global?c:c.anchors?.find(a=>a.frame===c.startup)??c;
+   const point=c.anchors?.find(a=>a.frame===c.startup)??c;
    if(c.powered)drawPixelFx(g,'feather',point.x,point.y-90,(age-c.startup)/60,2.3,layer,true,.75);
    continue;
   }

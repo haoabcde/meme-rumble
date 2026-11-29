@@ -1,12 +1,12 @@
 import {MAX_ENERGY,type ActionDefinition,type Box,type FighterAction,type FighterState,type MatchConfig,type MatchState} from './types.js';
 import {platformAt} from './terrain.js';
 
-export const FROG_RULES=Object.freeze({buffTicks:900,fadeTicks:36,fadeLife:180,body:80,laughRadius:240,poweredLaughRange:1.4,poweredLaughDamage:1.4,poweredSpeed:1.5,incomingDamage:.7,warpGain:20,warpHidden:6});
+export const FROG_RULES=Object.freeze({buffTicks:900,fadeTicks:36,fadeLife:180,body:80,laughRadius:240,wideLaughScale:4,poweredLaughRange:1.4,poweredLaughDamage:1.4,poweredSpeed:1.5,incomingDamage:.7,warpGain:20,warpHidden:6});
 export const frogPowered=(f:FighterState,state:MatchState)=>(f.ascendUntil??0)>state.arenaFrame;
 export function frogBox(box:Box,scale:number):Box{return {x:box.x*scale,y:(box.y+65)*scale-65,w:box.w*scale,h:box.h*scale};}
 export function frogAction(action:FighterAction|undefined,f:FighterState,state:MatchState):FighterAction|undefined{
  if(!action||'counterTo' in action||!frogPowered(f,state))return action;
- const reach='frog' in action&&action.frog==='laugh'?FROG_RULES.poweredLaughRange:1.5;
+ const reach='frog' in action&&(action.frog==='laugh'||action.frog==='global')?FROG_RULES.poweredLaughRange:1.5;
  const basic=action.slot==='A';
  const combo=['common-jab','common-sweep','frog-left-kick','frog-ha','common-finish'].indexOf(action.id);
  const attackBox=(box:Box)=>{const b=frogBox(box,1.5);return basic?{...b,x:b.x*1.2,w:b.w*1.2}:b;};
@@ -15,7 +15,7 @@ export function frogAction(action:FighterAction|undefined,f:FighterState,state:M
  const scaleDamage=(n:number)=>Math.round(n*damage*1000)/1000;
  return {...action,audioTimeline:action.audioTimeline?.map(c=>c.channel==='sfx'?{...c,clip:basic&&c.clip==='melee-swing'?'holy-combo-'+(combo<0?3:combo+1):['wave','global-wave'].includes(c.clip)?'holy-wave':c.clip}:c),feedback:action.feedback?{...action.feedback,audio:{clip:hitClip}}:action.feedback,damage:scaleDamage(action.damage),hitbox:attackBox(action.hitbox),
   hitTimeline:action.hitTimeline?.map(w=>({...w,boxes:w.boxes.map(attackBox),...(w.damage!==undefined?{damage:scaleDamage(w.damage)}:{})})),
-  entities:action.entities?.map(e=>({...e,feedback:e.feedback?{...e.feedback,audio:{clip:'holy-hit'}}:e.feedback,damage:scaleDamage(e.damage),hitbox:e.behavior==='frog-global'?e.hitbox:{x:e.hitbox.x*reach,y:e.hitbox.y*reach,w:e.hitbox.w*reach,h:e.hitbox.h*reach}}))};
+  entities:action.entities?.map(e=>({...e,feedback:e.feedback?{...e.feedback,audio:{clip:'holy-hit'}}:e.feedback,damage:scaleDamage(e.damage),hitbox:{x:e.hitbox.x*reach,y:e.hitbox.y*reach,w:e.hitbox.w*reach,h:e.hitbox.h*reach}}))};
 }
 export function frogCanStart(action:FighterAction,f:FighterState,state:MatchState){
  if(!('frog' in action))return true;

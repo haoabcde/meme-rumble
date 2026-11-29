@@ -81,7 +81,7 @@ test('counter emits exactly eight equally spaced rice rays with mirrored authore
    assert.ok(Math.abs(Math.hypot(rice[i].x-t.caster.x,rice[i].y-t.caster.y+92)-26)<1e-9);
    assert.equal(rice[i].definition.damage,30);assert.equal(rice[i].definition.lifetime,120);
   }
-  assert.equal(t.state.randomState,0x6d2b79f5);
+  assert.equal(t.state.randomState,1085196063);
   const wind=t.state.entities.find(e=>e.definition.behavior==='counter');assert.equal(wind.windTicks,20);assert.equal(wind.definition.lifetime,48);
   const upper=rice.find(e=>e.vy< -27),x=upper.x,y=upper.y,replay=structuredClone(t.state);t.tick();
   assert.ok(Math.abs(upper.x-x)<1e-9);assert.equal(upper.y,y-28);assert.equal(upper.vy,-28);
@@ -116,14 +116,14 @@ test('basin punishes a frontal hit with damaging knockback but a cross-up hits t
  }
 });
 
-test('remote projectiles also trigger the shared guard counter without consuming rice randomness',()=>{
+test('remote projectiles use the same serialized counter roll as melee',()=>{
  for(const source of [0,1]){
   const t=setup(source,240),enemy=1-source;
   const orb={id:'remote-orb',spawnFrame:0,offset:{x:190,y:-80},velocity:{x:0,y:0},lifetime:10,hitbox:{x:-25,y:-25,w:50,h:50},damage:50,hitstun:10,blockstun:8,guardCost:10,push:2,lift:0,stop:2};
   t.config.fighters[enemy]={...testFighter,actions:[{...testFighter.actions[0],id:'remote-cast',entities:[orb],hitTimeline:[]}]};
   t.target.attack={id:'remote-cast',frame:-1,connected:false,landed:false};
   const ev=source===0?t.tick(input([],0,1)):t.tick(NEUTRAL,input([],0,1));assert.ok(ev.some(e=>e.kind==='parry'));assert.equal(t.caster.hp,1000);
-  t.run(24);assert.ok(t.state.entities.some(e=>e.definition.behavior==='counter'));assert.equal(t.state.randomState,0x6d2b79f5);
+  t.run(24);assert.ok(t.state.entities.some(e=>e.definition.behavior==='counter'));assert.equal(t.state.randomState,1085196063);
  }
 });
 test('rice rides a moving platform and expires without being restored by a round reset',()=>{

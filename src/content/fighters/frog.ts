@@ -1,5 +1,6 @@
 import {defineFighter} from '../fighter-kit.js';
 import type {ActionDefinition} from '../../core/types.js';
+import {FROG_RULES} from '../../core/frog-kit.js';
 import type {EntityDefinition} from '../../core/entities.js';
 const sfx=(frame:number,clip:string)=>({frame,clip,channel:'sfx' as const,stopOnInterrupt:false});
 const ids=['common-jab','common-sweep','frog-left-kick','frog-ha','common-finish'];
@@ -13,13 +14,16 @@ const combo=(stage:number):ActionDefinition=>({
  stop:stage===5?5:3,advance:stage===5?9:stage===4?0:1.8,chainAfter:10,
  cancelOnHit:stage<5?[ids[stage],'B','ULT']:[],pose:stage===5?'finish':stage===4?'rise':'strike',feedback:{audio:{clip:'melee-hit'},color:'#ffe1a1',shake:stage===5?3:1.3,flash:.5}
 });
-const wave=(n:number,global=false):EntityDefinition=>({
+const wave=(n:number,global=false):EntityDefinition=>{
+ const radius=FROG_RULES.laughRadius*(global?FROG_RULES.wideLaughScale:1);
+ return {
  id:global?'frog-global-wave':'frog-laugh-wave-'+n,behavior:global?'frog-global':'frog-wave',spawnFrame:global?32:16+n*10,
  offset:{x:0,y:-65},velocity:{x:0,y:0},lifetime:8,
- hitbox:{x:-240,y:-240,w:480,h:480},damage:global?25:n===2?44:28,
- hitstun:global?18:n===2?30:14,blockstun:8,guardCost:global?12:14,push:global?9:n===2?10:0,lift:global?10:n===2?15:0,stop:2,
+ hitbox:{x:-radius,y:-radius,w:radius*2,h:radius*2},damage:global?25:n===2?44:28,
+ hitstun:global?18:n===2?30:14,blockstun:8,guardCost:global?12:14,push:global?9:n===2?10:0,lift:global?0:n===2?15:0,stop:2,
  feedback:{audio:{clip:'wave-hit'},shape:'ring',color:'#ffe7b0',shake:global?2:2.5,flash:.55}
-});
+ };
+};
 const laugh=(global=false):ActionDefinition&{slot:'B'}=>({
  id:global?'frog-laugh-global':'frog-laugh',name:global?'响彻天地':'捧腹大笑',slot:'B',direction:global?'up':undefined,posture:'any',frog:global?'global':'laugh',
  audioTimeline:[{frame:0,clip:global?'ha':'laugh',channel:'voice',stopOnInterrupt:true},...(global?[sfx(32,'global-wave')]:[sfx(16,'wave'),sfx(26,'wave'),sfx(36,'wave')])],

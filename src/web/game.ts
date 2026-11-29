@@ -84,6 +84,7 @@ const directionLabels: Record<Direction, string> = { up: '向上', down: '向下
 const moveUses: Record<string, string> = {
   rice: '投饭封路',
   'frog-laugh': '近身声波',
+  'frog-laugh-global': '普通一技能四倍半径 · 单次范围伤害 · 不击飞',
   'frog-crouch': '按住蹲守绕背',
   'banana-high-pressure-tears': '远程喷泪（可按住）',
   'banana-cry-recharge': '按住回泪',

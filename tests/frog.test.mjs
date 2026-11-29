@@ -33,15 +33,17 @@ test('laugh deals three independent circular hits then launches; out-of-radius e
  for(const source of [0,1]){const t=setup(source,190);t.press('B');const hits=t.run(90).filter(e=>e.kind==='hit'&&e.source===source);assert.deepEqual(hits.map(e=>e.amount),[28,28,44]);assert.equal(t.target.hp,900);assert.equal(t.caster.x,t.config.arena.spawn[source]);}
  const far=setup(0,330);far.press('B');assert.equal(far.run(80).some(e=>e.kind==='hit'),false);
 });
-test('global wave hits once across the complete map and upper platforms, and can recast as soon as recovery ends',()=>{
- for(const source of [0,1]){const t=setup(source,2800);t.target.y=320;t.target.ground='high';t.config.arena.platforms=[{id:'high',name:'high',tier:4,left:t.target.x-120,right:t.target.x+120,y:320}];t.press('B',-1);assert.equal(t.caster.attack.id,'frog-laugh-global');assert.equal(t.run(30).some(e=>e.kind==='hit'),false);
+test('up skill one is a four-radius local circle with no launch and no separate cooldown',()=>{
+ for(const source of [0,1]){
+  const t=setup(source,900);t.press('B',-1);assert.equal(t.run(30).some(e=>e.kind==='hit'),false);
   const hits=t.run(30).filter(e=>e.kind==='hit');assert.equal(hits.length,1);assert.equal(hits[0].amount,25);
-  t.press('B',-1);assert.equal(t.caster.attack.id,'frog-laugh-global');
-  // The new launch recovery protects the fallen target, but does not add a cast cooldown.
-  Object.assign(t.target,{recovery:null,launched:false,hitstun:0,ground:'high',y:320,vy:0});
-  assert.equal(t.run(60).filter(e=>e.kind==='hit').length,1);
+  assert.equal(t.target.ground,'floor');assert.equal(t.target.vy,0);
+  t.target.x=t.caster.x+(source?-1:1)*900;
+  t.press('B',-1);assert.equal(t.caster.attack.id,'frog-laugh-global');assert.equal(t.run(60).filter(e=>e.kind==='hit').length,1);
+  const far=setup(source,1200);far.press('B',-1);assert.equal(far.run(70).some(e=>e.kind==='hit'),false);
  }
 });
+
 test('ascension freezes battle during its cinematic and grants exactly 900 playable ticks without healing',()=>{
  const t=setup(0,1200);t.caster.energy=300;t.caster.hp=612;t.press('ULT');assert.equal(t.caster.energy,0);const time=t.state.arenaFrame,remaining=t.state.remaining;
  t.run(59,input(['A','jump','dash'],1),input(['A'], -1));assert.equal(t.state.arenaFrame,time);assert.equal(t.state.remaining,remaining);assert.equal(t.caster.hp,612);

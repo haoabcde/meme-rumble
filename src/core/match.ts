@@ -11,7 +11,7 @@ import { platformAt, platformContact, platformOffset } from './terrain.js';
 import { DEFAULT_KNOCKDOWN_FRAMES, DEFAULT_RISE_FRAMES, isAttack, MAX_ENERGY, MAX_TEARS, MAX_WHALE_MANA, NEUTRAL, TEAR_UNITS_PER_POINT, turretKinds } from './types.js';
 import { updateActorPresentation } from './actor-presentation.js';
 import { entityContacts, removeContactEntity, resolveContactEntity, updateEntities, spawnEntities } from './entities.js';
-import { destructibleEntityBox, startWhale, cinematicOwner, WHALE_RULES } from './whale-kit.js';
+import { destructibleEntityBox, startWhale, cinematicOwner, WHALE_RULES, riceRoll } from './whale-kit.js';
 import { frogAction, frogCanStart, startFrog, finishAscension, tickAscension, frogPowered, frogCrouching, warpFrog, settleFrogWarp, startFrogDodge, FROG_RULES } from './frog-kit.js';
 
 const seats = [0, 1] as const;
@@ -1097,6 +1097,7 @@ interface Contact {
   group?: string;
   earnsTears?: boolean;
   blocked: boolean;
+  groundedRice?: boolean;
   counterAction?: string;
   facing: Side;
   x: number;
@@ -1635,6 +1636,10 @@ function applyLandedResponse(defender: FighterState, landed: Contact[], frame: n
 
 function settle(state: MatchState, config: MatchConfig, contacts: Contact[], events: CombatEvent[]) {
   const contactStart = events.length;
+  // Roll only for a real eligible contact, once, after collision collection.
+  // The serialized PRNG keeps playback and network simulations identical.
+  contacts=contacts.map(contact=>contact.counterAction==='whale-counter'&&
+    riceRoll(state)>=WHALE_RULES.counterChance?{...contact,counterAction:undefined}:contact);
   // Guard breakers resolve before parry, dodge and block; they still deal normal hit damage.
   const broken = new Set<0 | 1>();
   contacts = contacts.map(contact => {
@@ -1657,7 +1662,7 @@ function settle(state: MatchState, config: MatchConfig, contacts: Contact[], eve
   const evaded=new Set<0|1>();
   for(const contact of contacts){
     const {target,source}=contact,defender=state.fighters[target];
-    if(!evaded.has(target)&&config.fighters[target].id==='frog'&&frogCrouching(defender)){
+    if(!contact.groundedRice&&!evaded.has(target)&&config.fighters[target].id==='frog'&&frogCrouching(defender)){
       warpFrog(state,config,target,source,'behind');evaded.add(target);
       events.push({kind:'parry',source:target,x:contact.x,y:contact.y,direction:defender.facing,impactTier:'parry'});
     }
@@ -1680,7 +1685,7 @@ function settle(state: MatchState, config: MatchConfig, contacts: Contact[], eve
   for (const contact of contacts) {
     const { source, target, action, attack, blocked, counterAction, facing, x, y, entityId, earnsTears } = contact;
     const defender = state.fighters[target];
-    if(evaded.has(target)){
+    if(evaded.has(target)&&!contact.groundedRice){
       if(entityId!==undefined)resolveContactEntity(state,entityId,target,false,true);
       continue;
     }
@@ -2110,15 +2115,16 @@ export function step(state: MatchState, inputs: Duo<InputFrame>, config: MatchCo
     });
   }
   const contacts = collectContacts(state, config, events);
-  for (const contact of entityContacts(state, config)) {
+  for (const contact of entityContacts(state, config, previous)) {
     if (carriedBySummon(state, contact.target)) continue;
     const defender = state.fighters[contact.target];
+    if(contact.trapPosition){defender.x=contact.trapPosition.x;defender.y=contact.trapPosition.y;}
     const sourceX=contact.entity.definition.behavior==='frog-global'?(contact.entity.originX??contact.entity.x):contact.entity.x;
     const frontal = (sourceX - defender.x) * defender.facing > 0;
     contacts.push({
       ...contact, entityId: contact.entity.id,
-      blocked: frontal && defender.guarding,
-      counterAction: frontal ? counterForContact(state, config, contact.target) : undefined
+      blocked: !contact.groundedRice && frontal && defender.guarding,
+      counterAction: !contact.groundedRice && frontal ? counterForContact(state, config, contact.target) : undefined
     });
   }
   for (const entity of [...(state.entities ?? [])]) {
