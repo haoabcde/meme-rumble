@@ -467,6 +467,32 @@ test('whale and banana can confirm a landed normal into their skills on either s
   }
 });
 
+test('three fighters buffer an early ultimate during a normal and spend energy only when it starts', () => {
+  for (const fighter of [frog.fighter, whale.fighter, banana.fighter]) for (const seat of [0, 1]) {
+    const {state, config} = makeMatch(seat === 0 ? [fighter, testFighter] : [testFighter, fighter], 85);
+    const actor = state.fighters[seat]; actor.energy = MAX_ENERGY;
+    const input = value => seat === 0 ? [value, NEUTRAL] : [NEUTRAL, value];
+    step(state, input(press('A')), config);
+    step(state, input(press('ULT')), config);
+    assert.equal(actor.energy, MAX_ENERGY, fighter.id + ' must not spend before a cancel');
+    for (let i = 0; i < 25 && actor.energy === MAX_ENERGY; i++) step(state, input(NEUTRAL), config);
+    assert.equal(actor.energy, 0, fighter.id + ' should start the buffered ultimate');
+    assert.equal(actor.attack?.id, fighter.id === 'frog' ? 'frog-ascend' : fighter.id === 'whale' ? 'open-source' : bananaActionIds.joAwaken);
+  }
+});
+
+test('banana JO normal can cancel into the U skill on hit on either seat', () => {
+  for (const seat of [0, 1]) {
+    const {state, config} = makeMatch(seat === 0 ? [banana.fighter, testFighter] : [testFighter, banana.fighter], 85);
+    const actor = state.fighters[seat]; actor.joAwakened = true;
+    const input = value => seat === 0 ? [value, NEUTRAL] : [NEUTRAL, value];
+    step(state, input(press('A')), config);
+    step(state, input(press('B')), config);
+    for (let i = 0; i < 25 && actor.attack?.id !== bananaActionIds.joSheerHeart; i++) step(state, input(NEUTRAL), config);
+    assert.equal(actor.attack?.id, bananaActionIds.joSheerHeart);
+  }
+});
+
 test('active character actions contain no forward or back directional binding', () => {
   for (const fighter of [banana.fighter, frog.fighter, gaga.fighter, whale.fighter]) {
     for (const action of fighter.actions) {

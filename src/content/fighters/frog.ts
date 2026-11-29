@@ -12,7 +12,7 @@ const combo=(stage:number):ActionDefinition=>({
  radial:stage===4,damage:[28,28,32,20,50][stage-1],fixedDamage:true,
  hitstun:stage===5?28:22,blockstun:7,guardCost:stage===5?20:10,push:stage===4?4.5:stage===5?9:1.8,lift:stage===5?9:0,
  stop:stage===5?5:3,advance:stage===5?9:stage===4?0:1.8,chainAfter:10,
- cancelOnHit:stage<5?[ids[stage],'B','C','ULT',...(stage<=2?['common-launch','dash']:[])]:[],
+ cancelOnHit:stage<5?[ids[stage],'B','C','ULT',...(stage<=2?['common-launch','dash']:[])]:['B','C','ULT'],
  pose:stage===5?'finish':stage===4?'rise':'strike',impact:stage===5?'heavy':stage>=3?'medium':'light',
  feedback:{audio:{clip:'melee-hit'},color:'#ffe1a1',shake:stage===5?3:1.3,flash:.5}
 });
@@ -57,7 +57,7 @@ const tacticalWave:Omit<ActionDefinition,'slot'|'energyCost'>={
 export const frog=defineFighter({id:'frog',name:'奶蛙',accent:'#ffcf54',height:130,art:{portrait:'unified-handdrawn-v1/frog-reference.webp',motion:'unified-handdrawn-v1/motion/frog-reference-v2/motion.webp',motionScale:2},
  audio:{'ultimate-bgm':{src:'assets/audio/frog/大招专属BGM.wav',volume:1},...Object.fromEntries(Object.entries({'holy-combo-1':'强化普攻一_穿光','holy-combo-2':'强化普攻二_双弧','holy-combo-3':'强化普攻三_升羽','holy-combo-4':'强化普攻四_环震','holy-combo-5':'强化普攻五_长虹','holy-melee-hit':'强化普攻_命中','melee-swing':'拳脚挥风','melee-hit':'拳脚命中','event-block':'落地缓冲','event-land':'落地缓冲','event-jump':'起跳蹬地','event-air-jump':'起跳蹬地','event-dash':'拳脚挥风','event-knockdown':'落败坐地','event-break':'落败坐地','event-parry':'金色瞬移',wave:'捧腹震波','wave-hit':'拳脚命中','global-wave':'全图冲击',teleport:'金色瞬移','holy-hit':'神圣命中','holy-wave':'神圣震波'}).map(([id,name])=>[id,{src:'assets/audio/frog/'+name+'.wav',volume:1}])),laugh:{src:'assets/audio/frog/捧腹大笑_V2.wav'},ha:{src:'assets/audio/frog/哈.wav'},...Object.fromEntries([1,2,3,4].map(i=>['skill2-'+i,{src:'assets/audio/frog/二技能_语音'+i+'.wav'}]))},
  stats:{run:9,airSpeed:9.5,dash:28,bodyWidth:80,hurtbox:{x:-32,y:-128,w:64,h:128}},
- commonMoves:[...Array.from({length:5},(_,i)=>combo(i+1)),legLaunch,frogBreaker,{...combo(3),id:'common-air',name:'空中踢腿',posture:'air',linkOnly:false,advance:0,chainAfter:undefined,cancelOnHit:[],airControl:.5}],
+ commonMoves:[...Array.from({length:5},(_,i)=>combo(i+1)),legLaunch,frogBreaker,{...combo(3),id:'common-air',name:'空中踢腿',posture:'air',linkOnly:false,advance:0,chainAfter:undefined,cancelOnHit:['B','C','ULT'],airControl:.5}],
  signatureMoves:[laugh(),laugh(true),frogDive,slip('crouch'),slip('burrow'),slip('evade')],
  ultimate:{cost:MAX_ENERGY,move:{id:'frog-ascend',name:'神了！',frog:'ascend',cinematicFreeze:true,audioTimeline:[sfx(0,'ultimate-bgm')],posture:'any',startup:60,active:1,recovery:0,hitTimeline:[],hitbox:{x:0,y:0,w:1,h:1},damage:0,hitstun:0,blockstun:0,guardCost:0,push:0,lift:0,stop:0,advance:0,pose:'rise'},
  variants:[{cost:ENERGY_PER_STOCK,move:tacticalWave}]}

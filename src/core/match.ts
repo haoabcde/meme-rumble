@@ -270,8 +270,9 @@ function queueInputs(state: MatchState, inputs: Duo<InputFrame>, config: MatchCo
         const forward = fighter.ground ? sideToward(fighter, opponent) : fighter.facing;
         directions.push(x === forward ? 'forward' : 'back');
       }
-      const skillFollowup = attacking && action?.slot === 'A' && (key === 'B' || key === 'C');
-      const remaining = skillFollowup ? Math.max(config.rules.inputBuffer, normalToSkillBuffer) : config.rules.inputBuffer;
+      const responsiveFighter = ['frog', 'whale', 'banana'].includes(config.fighters[seat].id);
+      const skillFollowup = attacking && action?.slot === 'A' && (key === 'B' || key === 'C' || (responsiveFighter && key === 'ULT'));
+      const remaining = skillFollowup ? Math.max(config.rules.inputBuffer, responsiveFighter ? 18 : normalToSkillBuffer) : config.rules.inputBuffer;
       fighter.buffer.push({
         key, keys, x, directions, down: y === 1, sampledAt: state.frame, remaining
       });
@@ -508,7 +509,10 @@ function startUltimates(state: MatchState, config: MatchConfig, events: CombatEv
     const direction = command.directions.find((item): item is UltimateDirection => item === 'up' || item === 'down');
     const { action, cost, reason } = ultimateAvailability(state, config, seat, direction, command.keys);
     // Retain a buffered command briefly while waiting for an ordinary cancel window.
-    if (reason === 'recovery' && action && !exclusiveUltimate(action) && command.remaining > 1) return [];
+    const bufferedNormal = ['frog', 'whale', 'banana'].includes(config.fighters[seat].id) &&
+      attackFor(config, state, seat)?.slot === 'A' && !fighter.hitstun && !fighter.blockstun &&
+      !fighter.guardBreak && !fighter.recovery && !fighter.launched;
+    if (reason === 'recovery' && action && (!exclusiveUltimate(action) || bufferedNormal) && command.remaining > 1) return [];
     fighter.buffer = fighter.buffer.filter(item => item !== command);
     if (reason) {
       if (action || config.fighters[seat].actions.some(move => move.slot === 'ULT')) {

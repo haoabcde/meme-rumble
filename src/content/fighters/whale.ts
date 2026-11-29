@@ -11,7 +11,7 @@ const tail=(stage:1|2|3):ActionDefinition=>({
  hitbox:{x:4,y:stage===3?-166:-112,w:150,h:stage===3?158:92},damage:45,fixedDamage:true,
  hitstun:stage===3?34:22,blockstun:7,guardCost:14,push:stage===3?5.5:2.6,lift:stage===3?13:0,
  stop:4,advance:24/(stage===3?8:6),chainAfter:13,
- cancelOnHit:stage===1?['common-sweep','common-launch','dash','B','C']:stage===2?['common-finish','common-launch','dash','B','C']:['dash','B','C'],
+ cancelOnHit:stage===1?['common-sweep','common-launch','dash','B','C','ULT']:stage===2?['common-finish','common-launch','dash','B','C','ULT']:['dash','B','C','ULT'],
  audioTimeline:[voice('tail-voice-'+stage),sfx(stage===3?8:6,'tail-swing')],
  pose:stage===3?'rise':stage===1?'strike':'sweep',feedback:{audio:{clip:'tail-hit'},color:'#91d9ff',shake:stage===3?3:1.5,flash:.65},
  animation:(stage===3?[[0,0],[1,1],[3,2],[6,3],[8,4],[12,5],[19,6],[27,7]]:[[0,0],[1,1],[3,2],[5,3],[6,4],[9,5],[14,6],[21,7]])
@@ -71,7 +71,7 @@ const {slot:_tacticalSlot,...tacticalMove}={
 export const whale=defineFighter({id:'whale',name:'大肥鱼',accent:'#75a9ff',height:144,art:{portrait:'大肥鱼/常态_手绘轻像素_V1.webp',motion:'大肥鱼/完整动作_手绘轻像素_V2.webp',motionScale:2},
  audio:Object.fromEntries(Object.entries({'tail-voice-1':'普攻一_欧','tail-voice-2':'普攻二_鲸','tail-voice-3':'普攻三_鲸','ultimate-voice':'大招_鲸鲸','eat-voice':'偷吃_喃喃两声_V23','tail-swing':'尾击挥风','tail-hit':'尾击命中','event-block':'铁盆格挡','event-parry':'铁盆触发','rice-throw':'米饭掷出','rice-hit':'米饭黏住',eat:'偷吃米饭',wind:'蓝色旋风',summon:'召唤潮鸣','pool-warning':'水潭预警','water-hit':'水鲸破水','pool-breach':'水鲸破水','pool-final':'巨鲸冲天'}).map(([id,name])=>[id,{src:'assets/audio/whale/'+name+'.wav',volume:id==='water-hit'?.5:1}])),
  stats:{run:8.5,airSpeed:9,jump:18,airJump:17,dash:28,airDash:true,hurtbox:{x:-27,y:-140,w:54,h:140},bodyWidth:72},
- commonMoves:[tail(1),tail(2),tail(3),tailLaunch,whaleBreaker,{...tail(1),id:'common-air',name:'空中尾击',posture:'air',advance:0,linkOnly:false,chainAfter:undefined,cancelOnHit:[],airControl:.35}],
+ commonMoves:[tail(1),tail(2),tail(3),tailLaunch,whaleBreaker,{...tail(1),id:'common-air',name:'空中尾击',posture:'air',advance:0,linkOnly:false,chainAfter:undefined,cancelOnHit:['B','C','ULT'],airControl:.35}],
  guardCounter:{windowFrames:8,actionId:'whale-counter',whileGuarding:false},
  signatureMoves:[rice(),rice(true),spin(),{...spin(true),slot:'C'},whirlwindDash,counter,{...rice(),id:'whale-eat',name:'贪吃反噬',whale:'eat',audioTimeline:[voice('eat-voice'),sfx(3,'eat')],linkOnly:true,entities:[],startup:6,recovery:11,animation:[{frame:0,cell:68},{frame:3,cell:71},{frame:14,cell:77}]}],
  ultimate:{cost:MAX_ENERGY,move:ultimateMove,variants:[{cost:ENERGY_PER_STOCK,move:tacticalMove}]}

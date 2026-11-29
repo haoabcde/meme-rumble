@@ -30,7 +30,7 @@ const normalMoves: NormalMove[] = [
     hitbox: { x: 20, y: -105, w: 105, h: 72 },
     damage: 34, hitstun: 20, blockstun: 8, guardCost: 6, push: 2, lift: 0,
     stop: 2, advance: 10, advanceFrom: 2, activeAdvance: 3, pose: 'strike', swingOnActive: true,
-    impact: 'light', cancelOnHit: [bananaActionIds.lift, 'dash', 'B', 'C'], joReplacement: bananaActionIds.joJab,
+    impact: 'light', cancelOnHit: [bananaActionIds.lift, 'dash', 'B', 'C', 'ULT'], joReplacement: bananaActionIds.joJab,
     chain: { actionId: bananaActionIds.backhand, open: 8, close: 16 }
   },
   {
@@ -39,7 +39,7 @@ const normalMoves: NormalMove[] = [
     hitbox: { x: 18, y: -108, w: 108, h: 78 },
     damage: 38, hitstun: 26, blockstun: 9, guardCost: 7, push: 3, lift: 0,
     stop: 2, advance: 8, advanceFrom: 2, activeAdvance: 2, pose: 'sweep', swingOnActive: true,
-    impact: 'light', cancelOnHit: [bananaActionIds.lift, 'dash', 'B', 'C'],
+    impact: 'light', cancelOnHit: [bananaActionIds.lift, 'dash', 'B', 'C', 'ULT'],
     chain: { actionId: bananaActionIds.headbutt, open: 10, close: 18 }
   },
   {
@@ -48,14 +48,14 @@ const normalMoves: NormalMove[] = [
     hitbox: { x: 15, y: -120, w: 120, h: 92 },
     damage: 58, hitstun: 32, blockstun: 12, guardCost: 11, push: 6, lift: 0,
     stop: 3, advance: 26, advanceFrom: 3, activeAdvance: 22, pose: 'strike', swingOnActive: true,
-    impact: 'medium', chain: { actionId: bananaActionIds.cry, open: 15, close: 27 }
+    impact: 'medium', cancelOnHit: ['B', 'C', 'ULT'], chain: { actionId: bananaActionIds.cry, open: 15, close: 27 }
   },
   {
     id: bananaActionIds.cry, name: '嚎啕震开', slot: 'A', posture: 'ground', linkOnly: true,
     startup: 13, active: 4, recovery: 22,
     hitbox: { x: -150, y: -125, w: 300, h: 125 },
     damage: 96, hitstun: 28, blockstun: 15, guardCost: 19, push: 20, lift: 0,
-    stop: 5, advance: 0, pose: 'rise', swingOnActive: true, impact: 'heavy'
+    stop: 5, advance: 0, pose: 'rise', swingOnActive: true, impact: 'heavy', cancelOnHit: ['B', 'C', 'ULT']
   },
   {
     id: bananaActionIds.lift, name: '向上挑击', slot: 'A', direction: 'up', posture: 'ground',
@@ -96,7 +96,7 @@ const normalMoves: NormalMove[] = [
     id: bananaAdditionalActionIds.airClaw, name: '空中爪击', slot: 'A', posture: 'air',
     startup: 6, active: 3, recovery: 14, hitbox: { x: 18, y: -107, w: 86, h: 73 },
     damage: 40, hitstun: 18, blockstun: 8, guardCost: 8, push: 4, lift: 0,
-    stop: 3, advance: 0, airControl: .45, pose: 'strike', swingOnActive: true, impact: 'light',
+    stop: 3, advance: 0, airControl: .45, pose: 'strike', swingOnActive: true, impact: 'light', cancelOnHit: ['B', 'C', 'ULT'],
     joReplacement: bananaActionIds.joAirDive
   },
   {
@@ -114,7 +114,7 @@ const normalMoves: NormalMove[] = [
     hitbox: { x: 20, y: -112, w: 190, h: 80 },
     damage: 42, hitstun: 22, blockstun: 9, guardCost: 8, push: 3, lift: 0,
     stop: 2, advance: 20, advanceFrom: 2, activeAdvance: 6, pose: 'strike', swingOnActive: true,
-    standAttack: 'jab', impact: 'medium', cancelOnHit: [bananaActionIds.lift, 'C'],
+    standAttack: 'jab', impact: 'medium', cancelOnHit: [bananaActionIds.lift, 'B', 'C', 'ULT'],
     feedback: { color: '#d946ef', shake: 6, sound: 'sharp' },
     chain: { actionId: bananaActionIds.joCross, open: 7, close: 17 }
   },
@@ -124,7 +124,7 @@ const normalMoves: NormalMove[] = [
     hitbox: { x: 18, y: -116, w: 210, h: 86 },
     damage: 48, hitstun: 26, blockstun: 10, guardCost: 10, push: 4, lift: 0,
     stop: 3, advance: 22, advanceFrom: 2, activeAdvance: 6, pose: 'sweep', swingOnActive: true,
-    standAttack: 'hook', impact: 'medium', cancelOnHit: [bananaActionIds.lift, 'C'],
+    standAttack: 'hook', impact: 'medium', cancelOnHit: [bananaActionIds.lift, 'B', 'C', 'ULT'],
     feedback: { color: '#fde047', shake: 8, sound: 'heavy' },
     chain: { actionId: bananaActionIds.joPounce, open: 9, close: 19 }
   },
