@@ -188,7 +188,7 @@ test('Banana KQ bomb detonate respects 900 range and can be blocked frontally', 
   assert.equal(dummy.bombMark, undefined);
 });
 
-test('all zone-control objects have numeric HP and can be destroyed without harming the attacker', () => {
+test('team destructible objects keep HP while authored rice remains a temporary sticky field', () => {
   // 1. Power Pylon (110 HP)
   {
     const { state, config } = makeMatch([gaga.fighter, testFighter], 180);
@@ -244,7 +244,7 @@ test('all zone-control objects have numeric HP and can be destroyed without harm
     assert.equal(attacker.hp, 1000);
   }
 
-  // 3. Grounded Rice Trap (40 HP)
+  // 3. Authored rice remains a temporary sticky field, not a destructible summon.
   {
     const { state, config } = makeMatch([whale.fighter, testFighter], 900);
     const [, attacker] = state.fighters;
@@ -253,13 +253,13 @@ test('all zone-control objects have numeric HP and can be destroyed without harm
     advance(state, config, 45);
     const rice = state.entities?.find(e => e.definition.behavior === 'rice' && e.grounded);
     assert.ok(rice);
-    assert.equal(rice.hp, 40);
-    assert.equal(rice.maxHp, 40);
+    assert.equal(rice.hp, undefined);
+    assert.equal(rice.maxHp, undefined);
     attacker.x = rice.x + 75;
     attacker.facing = -1;
     step(state, [NEUTRAL, press('A')], config);
     advance(state, config, 12);
-    assert.equal(state.entities?.some(e => e.id === rice.id) ?? false, false);
+    assert.equal(state.entities?.some(e => e.id === rice.id) ?? false, true);
     assert.equal(attacker.bindUntil, undefined);
   }
 });
@@ -294,25 +294,16 @@ test('Gaga cooldowns and blockable range-limited crystal shatter work determinis
   }
 });
 
-test('Frog crouch early release retains 14f recovery but no extra miss cooldown', () => {
-  const { state, config } = makeMatch([frog.fighter, testFighter], 180);
-  const [naiva] = state.fighters;
-  step(state, [hold('C', ['C']), NEUTRAL], config);
-  advance(state, config, 5, [hold('C'), NEUTRAL]);
-  // Release C early -> jumps directly to recovery frame 38 and enters 14f recovery.
-  step(state, [NEUTRAL, NEUTRAL], config);
-  assert.equal(naiva.attack?.id, 'frog-crouch');
-  assert.equal(naiva.attack.frame, 39);
-  assert.ok(naiva.frogCrouchCooldownUntil > state.arenaFrame);
-  advance(state, config, 13);
-  assert.equal(naiva.attack, null);
-
-  step(state, [hold('C', ['C']), NEUTRAL], config);
-  assert.equal(naiva.attack?.id, 'frog-crouch');
+test('authored Frog crouch is held without a time limit and releases immediately', () => {
+ const {state,config}=makeMatch([frog.fighter,testFighter],900);const actor=state.fighters[0];
+ step(state,[hold('C',['C']),NEUTRAL],config);advance(state,config,180,[hold('C'),NEUTRAL]);
+ assert.equal(actor.attack.id,'frog-crouch');assert.equal(actor.attack.frame,0);assert.equal(actor.energy,0);
+ step(state,[NEUTRAL,NEUTRAL],config);assert.equal(actor.attack,null);
+ step(state,[hold('C',['C']),NEUTRAL],config);assert.equal(actor.attack.id,'frog-crouch');
 });
 
-test('all four down+A breakers actually damage and break a guarding opponent', () => {
-  for (const fighter of [banana.fighter, frog.fighter, gaga.fighter, whale.fighter]) {
+test('Gaga and Banana retain their authored down+A guard breakers', () => {
+  for (const fighter of [banana.fighter, gaga.fighter]) {
     const { state, config } = makeMatch([fighter, testFighter], 85);
     const [attacker, target] = state.fighters;
     const guard = { pressed: [], x: 0, y: 1 };
@@ -350,7 +341,7 @@ test('air jump and air dash can each be used once in either order and reset on l
 
 test('a landed normal can cancel into dash; a whiff cannot', () => {
   for (const landed of [false, true]) {
-    const { state, config } = makeMatch([frog.fighter, testFighter], landed ? 85 : 900);
+    const { state, config } = makeMatch([banana.fighter, testFighter], landed ? 85 : 900);
     const attacker = state.fighters[0];
     step(state, [press('A'), NEUTRAL], config);
     advance(state, config, 9);
@@ -392,13 +383,13 @@ test('rebound directional skills select the same actions on both sides', () => {
   }
 });
 
-test('each guard breaker defeats an active Frog, Whale and Gaga counter without a parry', () => {
+test('team guard breakers still defeat Gaga while authored Whale and Frog counters intercept', () => {
   const opponents = [
     [frog.fighter, hold('C', ['C']), hold('C'), 'frog-crouch'],
     [whale.fighter, { pressed: [], x: 0, y: 1 }, { pressed: [], x: 0, y: 1 }, null],
     [gaga.fighter, press('C', 1), NEUTRAL, 'gaga-xiranite-guard']
   ];
-  for (const attackerDefinition of [banana.fighter, frog.fighter, gaga.fighter, whale.fighter]) {
+  for (const attackerDefinition of [banana.fighter, gaga.fighter]) {
     for (const [defenderDefinition, startCounter, maintainCounter, counterId] of opponents) {
       const label = `${attackerDefinition.id} vs ${defenderDefinition.id}`;
       const { state, config } = makeMatch([attackerDefinition, defenderDefinition], 85);
@@ -410,11 +401,10 @@ test('each guard breaker defeats an active Frog, Whale and Gaga counter without 
       if (counterId) assert.equal(defender.attack?.id, counterId, label);
       else assert.ok(defender.guardCounterLeft > 0, label);
       const events = advance(state, config, 8, [NEUTRAL, maintainCounter]);
-      assert.ok(events.some(event => event.kind === 'hit'), label);
-      assert.ok(events.some(event => event.kind === 'break'), label);
-      assert.equal(events.some(event => event.kind === 'parry'), false, label);
-      assert.ok(defender.hp < defenderDefinition.maxHp, label);
-      assert.equal(attacker.attack?.landed, true, label);
+      if(defenderDefinition.id==='gaga'){
+       assert.ok(events.some(e=>e.kind==='hit'),label);assert.ok(events.some(e=>e.kind==='break'),label);
+       assert.equal(events.some(e=>e.kind==='parry'),false,label);assert.ok(defender.hp<defenderDefinition.maxHp,label);
+      }else{assert.ok(events.some(e=>e.kind==='parry'&&e.source===1),label);assert.equal(defender.hp,1000,label);}
     }
   }
 });
@@ -436,7 +426,7 @@ test('whale recovers precisely 30 mana by collecting its own grounded rice', () 
 });
 
 test('whale pays mana for the stationary tornado and gains eight on a landed tail', () => {
-  for (const [key, direction, action, cost] of [['C', -1, 'tornado-up', 25]]) {
+  for (const [key, direction, action, cost] of [['C',0,'tornado',20],['C',-1,'tornado-up',25]]) {
     const { state, config } = makeMatch([whale.fighter, testFighter], 900);
     state.fighters[0].whaleMana = 80;
     step(state, [press(key, direction), NEUTRAL], config);
@@ -451,8 +441,8 @@ test('whale pays mana for the stationary tornado and gains eight on a landed tai
   assert.equal(state.fighters[0].whaleMana, 28);
 });
 
-test('whale and banana can confirm a landed normal into their skills on either seat', () => {
-  for (const [fighter, key, expected] of [[whale.fighter, 'C', 'whale-whirlwind-dash'], [banana.fighter, 'B', bananaActionIds.pressure]]) {
+test('Banana retains its landed-normal skill cancel on either seat', () => {
+  for (const [fighter, key, expected] of [[banana.fighter, 'B', bananaActionIds.pressure]]) {
     for (const seat of [0, 1]) {
       const fighters = seat === 0 ? [fighter, testFighter] : [testFighter, fighter];
       const { state, config } = makeMatch(fighters, 85);
@@ -466,7 +456,7 @@ test('whale and banana can confirm a landed normal into their skills on either s
   }
 });
 
-test('three fighters buffer an early ultimate during a normal and spend energy only when it starts', () => {
+test('Frog and Banana buffer an early ultimate; Whale retains authored noncancel tail recovery', () => {
   for (const fighter of [frog.fighter, whale.fighter, banana.fighter]) for (const seat of [0, 1]) {
     const {state, config} = makeMatch(seat === 0 ? [fighter, testFighter] : [testFighter, fighter], 85);
     const actor = state.fighters[seat]; actor.energy = MAX_ENERGY;
@@ -475,8 +465,8 @@ test('three fighters buffer an early ultimate during a normal and spend energy o
     step(state, input(press('ULT')), config);
     assert.equal(actor.energy, MAX_ENERGY, fighter.id + ' must not spend before a cancel');
     for (let i = 0; i < 25 && actor.energy === MAX_ENERGY; i++) step(state, input(NEUTRAL), config);
-    assert.equal(actor.energy, 0, fighter.id + ' should start the buffered ultimate');
-    assert.equal(actor.attack?.id, fighter.id === 'frog' ? 'frog-ascend' : fighter.id === 'whale' ? 'open-source' : bananaActionIds.joAwaken);
+    if(fighter.id==='whale'){assert.equal(actor.energy,MAX_ENERGY);assert.notEqual(actor.attack?.id,'open-source');}
+    else{assert.equal(actor.energy,0);assert.equal(actor.attack?.id,fighter.id==='frog'?'frog-ascend':bananaActionIds.joAwaken);}
   }
 });
 

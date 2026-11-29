@@ -11,15 +11,12 @@ const action = (fighter, id) => {
   return move;
 };
 
-test('whale retains rice and tail but loses automatic two-block guard break', () => {
-  for (const id of ['common-jab', 'common-sweep', 'common-finish']) {
-    const move = action(whale, id);
-    assert.equal(move.guardHitsToBreak, undefined);
-    assert.equal(move.guardCost, 14);
-    assert.equal(move.damage, 32);
-  }
-  assert.equal(WHALE_RULES.bind, 48);
-  assert.equal(action(whale, 'whale-guard-break').guardBreaker, true);
+test('whale restores equal tail damage, two-block break and 1.2-second rice root', () => {
+ for(const id of ['common-jab','common-sweep','common-finish']){
+  const move=action(whale,id);assert.equal(move.guardHitsToBreak,2);assert.equal(move.guardCost,50);assert.equal(move.damage,45);assert.equal(move.fixedDamage,true);
+ }
+ assert.equal(WHALE_RULES.bind,72);assert.equal(WHALE_RULES.telegraph,36);
+ assert.ok(!whale.fighter.actions.some(a=>a.guardBreaker||a.id==='common-launch'));
 });
 
 test('gaga retains turret and counter identity with bounded field and slide damage', () => {

@@ -20,25 +20,25 @@ function simulate(fighter, inputs, distance=100) {
   return {hits,state};
 }
 
-test('sustained basic attacks have bounded damage for all four fighters',()=>{
-  for(const fighter of [whale,frog,banana,gaga]) {
+test('team-tuned Banana and Gaga sustained basic attacks stay within their damage budget',()=>{
+  for(const fighter of [banana,gaga]) {
     const {hits,state}=simulate(fighter,frame=>({...NEUTRAL,pressed:frame%18===0?['A']:[]}));
     assert.ok(hits.length>=3,`${fighter.fighter.id} landed ${hits.length} hits`);
     assert.ok(1000-state.fighters[1].hp<=260,`${fighter.fighter.id} basic attack damage exceeded budget`);
   }
 });
 
-test('whale and frog ordinary punches participate in combo damage scaling',()=>{
+test('authored Whale and Frog keep fixed equal-per-stage damage through combo scaling',()=>{
   for(const fighter of [whale,frog]) {
     const action=fighter.fighter.actions.find(a=>a.id==='common-jab');
-    assert.ok(!action.fixedDamage);
+    assert.equal(action.fixedDamage,true);
     const {hits}=simulate(fighter,frame=>({...NEUTRAL,pressed:frame%18===0?['A']:[]}));
-    assert.ok(hits[1].amount<hits[0].amount,`${fighter.fighter.id} follow-up should scale`);
+    assert.equal(hits[1].amount,hits[0].amount);
   }
 });
 
-test('stationary tornado deals actual damage and the removed moving tornado cannot fire',()=>{
+test('both restored tornado variants deal authored damage through skill two',()=>{
   const damage=(key,y)=>simulate(whale,frame=>frame===0?{...NEUTRAL,pressed:[key],y}:NEUTRAL,220).hits[0]?.amount;
-  assert.equal(damage('B',1),undefined);
-  assert.equal(damage('C',-1),65);
+  assert.equal(damage('C',0),30);
+  assert.equal(damage('C',-1),30);
 });

@@ -727,6 +727,8 @@ function renderMoveGuide() {
       : '上手主线：' + commandHint(seat, { slot: 'B', label: '' }) + ' 投饭束缚 → ' + commandHint(seat, { slot: 'C', label: '' }) + ' 接旋风';
     chain.replaceChildren();
     chain.append(
+      fighter.id === 'whale' ? '三段尾击：左转抽尾 → 右转反抽 → 上挑击飞（每段45伤害，两次实际格挡后破防）' :
+      fighter.id === 'frog' ? '五段普攻：左拳 → 右拳 → 左踢腿 → 哈！震退 → 右脚飞踢；强化保持神圣姿态，仅释放特效' :
       '命中连段 ' + attack + ' → ' + lift + ' → ' + jump + ' → 空中 ' + attack +
       (hasChase && startsCombo ? '' : '（本角色的接续未完整接入）')
     );

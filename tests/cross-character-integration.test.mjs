@@ -43,7 +43,7 @@ function replay(state, config, ticks) {
   }
 }
 
-test('a timed iron-basin guard counters Gaga’s airborne pole while holding past 8 frames blocks normally', () => {
+test('held iron-basin guard counters Gaga’s airborne pole even beyond its initial window', () => {
   for (const gagaSeat of [0, 1]) {
     const whaleSeat = 1 - gagaSeat;
     const { state, config } = match(gagaSeat === 0 ? [gaga, whale] : [whale, gaga], 195);
@@ -61,8 +61,8 @@ test('a timed iron-basin guard counters Gaga’s airborne pole while holding pas
     poleInput[gagaSeat] = press('B');
     poleInput[whaleSeat] = guard;
     const blockedEvents = [...step(heldBlocked, poleInput, config), ...advance(heldBlocked, config, 24, heldGuard)];
-    assert.equal(blockedEvents.some(event => event.kind === 'parry'), false);
-    assert.ok(blockedEvents.some(event => event.kind === 'block'));
+    assert.ok(blockedEvents.some(event => event.kind === 'parry'&&event.source===whaleSeat));
+    assert.equal(heldBlocked.fighters[whaleSeat].hp,1000);
 
     // Release and perform a fresh timed press within the 8-frame parry window as the thrown pole arrives.
     advance(state, config, 1, neutral);
@@ -272,7 +272,7 @@ test('production O and W+O consult the current stock and S+O never spends an unb
           const frozen = structuredClone(state);
           const availability = ultimateAvailability(state, config, seat, direction);
           assert.deepEqual(state, frozen);
-          const expectedCost = ['banana', 'frog'].includes(entry.fighter.id) && direction === 'up' ? 0 : cost;
+          const expectedCost = ['banana','frog','whale'].includes(entry.fighter.id) && direction === 'up' ? 0 : cost;
           assert.equal(availability.cost, expectedCost);
           const command = vertical('ULT', y);
           const events = step(state, seat === 0 ? [command, NEUTRAL] : [NEUTRAL, command], config);
@@ -316,8 +316,8 @@ test('exclusive entrances clash at equal cost and the higher stock wins symmetri
   const { state, config } = match([whale, gaga], 600);
   state.fighters.forEach(fighter => { fighter.energy = ENERGY_PER_STOCK; });
   const events = step(state, [vertical('ULT', -1), vertical('ULT', -1)], config);
-  assert.deepEqual(events.filter(event => event.kind === 'ultimate').map(event => event.source), [0, 1]);
-  assert.deepEqual(state.fighters.map(fighter => fighter.energy), [0, 0]);
+  assert.deepEqual(events.filter(event => event.kind === 'ultimate').map(event => event.source), [1]);
+  assert.deepEqual(state.fighters.map(fighter => fighter.energy), [ENERGY_PER_STOCK, 0]);
 });
 
 test('authored one-stock ultimates threaten close range, can be blocked and keep their cost on a miss', () => {
@@ -353,17 +353,13 @@ test('clearing pending controls preserves the current strike without playing its
 });
 
 
-test('Whale can use tactical ultimate and launcher on either seat', () => {
-  for (const entry of [whale]) for (const seat of [0, 1]) {
-    assert.ok(entry.fighter.actions.some(a => a.slot === 'ULT' && a.direction === 'up'));
-    assert.ok(entry.fighter.actions.some(a => a.id === 'common-launch'));
-    assert.ok(!entry.fighter.actions.some(a => a.id === 'whale-shelter'));
-    const {state,config}=match(seat===0?[entry,dummy]:[dummy,entry],100);
-    state.fighters[seat].energy=MAX_ENERGY;
-    const cmd=vertical('ULT',-1);
-    const events=step(state,seat===0?[cmd,NEUTRAL]:[NEUTRAL,cmd],config);
-    assert.ok(state.fighters[seat].attack);
-    assert.equal(state.fighters[seat].energy,MAX_ENERGY-ENERGY_PER_STOCK);
-    assert.ok(events.some(e=>e.kind==='ultimate'&&e.source===seat));
-  }
+test('authored Whale and Frog have no invented tactical ultimate or separate launcher', () => {
+ for(const entry of [whale,frog])for(const seat of [0,1]){
+  assert.ok(!entry.fighter.actions.some(a=>a.slot==='ULT'&&a.direction));
+  assert.ok(!entry.fighter.actions.some(a=>a.id==='common-launch'||a.guardBreaker));
+  const {state,config}=match(seat===0?[entry,dummy]:[dummy,entry],100);state.fighters[seat].energy=MAX_ENERGY;
+  const cmd=vertical('ULT',-1);const events=step(state,seat===0?[cmd,NEUTRAL]:[NEUTRAL,cmd],config);
+  assert.equal(state.fighters[seat].energy,MAX_ENERGY);assert.equal(state.fighters[seat].attack,null);
+  assert.ok(events.some(e=>e.ultimateReason==='unbound'));
+ }
 });

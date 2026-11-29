@@ -666,23 +666,9 @@ function updateControl(
 
 
   let previousAction = actionFor(config, state, seat);
-  if (f.attack?.id === 'frog-crouch') {
-    const crouchEnd = FROG_RULES.crouchStartup + FROG_RULES.crouchMaxTicks;
-    if (f.attack.frame < crouchEnd) {
-      if (locked || !f.ground) {
-        f.attack = null;
-        previousAction = undefined;
-      } else if (input.held?.includes('C')) {
-        f.attack.frame++;
-        f.push = 0;
-        f.guarding = false;
-        if (f.attack.frame < crouchEnd) return;
-        f.frogCrouchCooldownUntil = state.arenaFrame + 14;
-      } else {
-        f.attack.frame = crouchEnd;
-        f.frogCrouchCooldownUntil = state.arenaFrame + 14;
-      }
-    }
+  if(f.attack?.id==='frog-crouch'){
+    if(!locked&&f.ground&&input.held?.includes('C')){f.push=0;f.guarding=false;return;}
+    f.attack=null;previousAction=undefined;
   }
   if (f.attack && previousAction) {
     const oldFrame = f.attack.frame;
@@ -787,7 +773,7 @@ function updateControl(
     slotPriority.indexOf(a.slot) - slotPriority.indexOf(b.slot));
   for (const candidate of candidates) {
     const chordSize = candidate.comboKeys?.length ?? 0;
-    const command = f.buffer.find(item => !(definition.id === 'whale' && item.key === 'B' && item.directions.includes('down')) && matchesCommand(candidate, item) &&
+    const command = f.buffer.find(item => matchesCommand(candidate, item) &&
       (candidate.direction || !postureMoves.some(move => move.direction && !move.linkOnly &&
         (move.comboKeys?.length ?? 0) >= chordSize && matchesCommand(move, item))));
     if (!command) continue;
@@ -822,8 +808,7 @@ function updateControl(
     }
     if (!frogCanStart(action, f, state)) {
       events.push({ kind: 'skill-unavailable', source: seat, x: f.x, y: f.y, actionId: action.id,
-        requirement: 'frog' in action && ((action.frog === 'crouch' && (f.frogCrouchCooldownUntil ?? 0) > state.arenaFrame) ||
-          (action.frog === 'global' && (f.frogGlobalCooldownUntil ?? 0) > state.arenaFrame)) ? 'cooldown' : !f.ground ? 'ground' : 'recovery' });
+        requirement: f.ground ? 'recovery' : 'ground' });
       f.buffer = f.buffer.filter(item => item.sampledAt !== command.sampledAt);
       return;
     }
@@ -964,7 +949,7 @@ function motion(
     if (accent > 0) f.pushAccent = -accent;
     f.push -= Math.sign(f.push) * Math.min(1, Math.abs(f.push));
   } else if (f.dash > 0) {
-    move = definition.dash * f.facing * (definition.id==='frog'&&frogPowered(f,state)?FROG_RULES.poweredDashScale:1);
+    move = definition.dash * f.facing * (definition.id==='frog'&&frogPowered(f,state)?2:1);
     f.dash--;
   } else if (f.attack && action) {
     const frame = f.attack.frame;
@@ -1654,6 +1639,8 @@ function settle(state: MatchState, config: MatchConfig, contacts: Contact[], eve
   const broken = new Set<0 | 1>();
   contacts = contacts.map(contact => {
     if (!contact.action.guardBreaker) return contact;
+    if ((config.fighters[contact.target].id === 'frog' && frogCrouching(state.fighters[contact.target])) ||
+        (config.fighters[contact.target].id === 'whale' && contact.counterAction)) return contact;
     const defender = state.fighters[contact.target];
     if (defender.guarding || frogCrouching(defender) || counterForContact(state, config, contact.target) || defender.dashActive) {
       defender.guard = 0;
@@ -1670,7 +1657,7 @@ function settle(state: MatchState, config: MatchConfig, contacts: Contact[], eve
   const evaded=new Set<0|1>();
   for(const contact of contacts){
     const {target,source}=contact,defender=state.fighters[target];
-    if(!broken.has(target)&&!evaded.has(target)&&!contact.action.guardBreaker&&config.fighters[target].id==='frog'&&frogCrouching(defender)){
+    if(!evaded.has(target)&&config.fighters[target].id==='frog'&&frogCrouching(defender)){
       warpFrog(state,config,target,source,'behind');evaded.add(target);
       events.push({kind:'parry',source:target,x:contact.x,y:contact.y,direction:defender.facing,impactTier:'parry'});
     }
@@ -1710,7 +1697,6 @@ function settle(state: MatchState, config: MatchConfig, contacts: Contact[], eve
     delete defender.frogFollowup;
     if (blocked) {
       const caster = state.fighters[source];
-      if (action.id.startsWith('frog-laugh-wave-') && caster.attack?.id === 'frog-laugh') caster.attack.blockedRecovery = 12;
       if(action.guardHitsToBreak){
         const previous=defender.guardChain;
         const count=previous?.source===source&&previous.until>=state.arenaFrame?previous.count+1:1;
