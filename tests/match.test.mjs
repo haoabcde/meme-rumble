@@ -513,29 +513,30 @@ test('every fighter dashes immediately along the retained or sampled ground dire
   }
 });
 
-test('either seat spends public stamina once per legal dash and resets it between rounds', () => {
+test('optional custom dash costs still apply and reset between rounds', () => {
   for (const seat of [0, 1]) {
-    const settings = { ...trainingOn(arenas.find(a => a.id === 'star-station')), training: false };
+    const settings = { ...trainingOn(arenas.find(a => a.id === 'star-station')), training: false,
+      rules: { ...rules, dashGuardCost: { ground: 12, air: 18 } } };
     const state = begin(settings);
     const fighter = state.fighters[seat];
     const outward = -fighter.facing;
     const tap = keys => step(state, inputForSeat(seat, input(keys, outward)), settings);
     assert.deepEqual(tap(['dash']).map(event => [event.kind, event.source]), [['dash', seat]]);
-    assert.equal(fighter.guard, rules.guardMax - rules.dashGuardCost.ground);
+    assert.equal(fighter.guard, rules.guardMax - settings.rules.dashGuardCost.ground);
     assert.equal(fighter.guardWait, rules.guardDelay);
     stepFor(state, 7, [NEUTRAL, NEUTRAL], settings);
-    assert.equal(fighter.guard, rules.guardMax - rules.dashGuardCost.ground);
+    assert.equal(fighter.guard, rules.guardMax - settings.rules.dashGuardCost.ground);
 
-    fighter.guard = rules.dashGuardCost.ground - 1;
+    fighter.guard = settings.rules.dashGuardCost.ground - 1;
     assert.deepEqual(tap(['dash']).map(event => [event.kind, event.source]), [['dash-no-stamina', seat]]);
-    assert.equal(fighter.guard, rules.dashGuardCost.ground - 1);
+    assert.equal(fighter.guard, settings.rules.dashGuardCost.ground - 1);
     assert.ok(!fighter.buffer.some(command => command.key === 'dash'));
     assert.equal(fighter.dash, 0);
 
     tap(['jump']);
     assert.deepEqual(tap(['dash']).map(event => event.kind), ['dash-no-stamina']);
     assert.equal(fighter.airDashUsed, false);
-    fighter.guard = rules.dashGuardCost.air;
+    fighter.guard = settings.rules.dashGuardCost.air;
     assert.deepEqual(tap(['dash']).map(event => event.kind), ['dash']);
     assert.equal(fighter.guard, 0);
     assert.equal(fighter.guardWait, rules.guardDelay);
@@ -550,6 +551,25 @@ test('either seat spends public stamina once per legal dash and resets it betwee
     assert.equal(state.round, 2);
     assert.equal(state.fighters[seat].guard, rules.guardMax);
     assert.equal(state.fighters[seat].guardWait, 0);
+  }
+});
+
+test('both players can dash on ground and in air with zero guard without spending or delaying recovery', () => {
+  for (const seat of [0, 1]) {
+    const settings = trainingOn(arenas.find(a => a.id === 'star-station'));
+    const state = begin(settings), fighter = state.fighters[seat];
+    fighter.guard = 0; fighter.guardWait = 0;
+    const tap = keys => step(state, inputForSeat(seat, input(keys, fighter.facing)), settings);
+    assert.ok(tap(['dash']).some(event => event.kind === 'dash'));
+    assert.equal(fighter.guard, 0);
+    assert.equal(fighter.guardWait, 0);
+    stepFor(state, 8, [NEUTRAL, NEUTRAL], settings);
+    tap(['jump']);
+    fighter.guard = 0; fighter.guardWait = 0;
+    assert.ok(tap(['dash']).some(event => event.kind === 'dash'));
+    assert.equal(fighter.guard, 0);
+    assert.equal(fighter.guardWait, 0);
+    assert.equal(fighter.airDashUsed, true);
   }
 });
 
