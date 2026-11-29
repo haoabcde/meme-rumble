@@ -1,5 +1,6 @@
-import {MAX_ENERGY,type ActionDefinition,type Box,type FighterAction,type FighterState,type MatchConfig,type MatchState} from './types.js';
+import {type ActionDefinition,type Box,type FighterAction,type FighterState,type MatchConfig,type MatchState} from './types.js';
 import {platformAt} from './terrain.js';
+import { awardEnergy } from './energy.js';
 
 export const FROG_RULES=Object.freeze({buffTicks:900,fadeTicks:36,fadeLife:180,body:80,laughRadius:240,wideLaughScale:4,poweredLaughRange:1.4,poweredLaughDamage:1.4,poweredSpeed:1.5,incomingDamage:.7,warpGain:20,warpHidden:6});
 export const frogPowered=(f:FighterState,state:MatchState)=>(f.ascendUntil??0)>state.arenaFrame;
@@ -49,7 +50,7 @@ export function warpFrog(state:MatchState,config:MatchConfig,seat:0|1,target:0|1
  if(kind==='behind'){
   f.attack={id:'frog-evade',frame:0,connected:true,landed:false};
   if(powered)f.frogFollowup=true;
-  f.energy=Math.min(MAX_ENERGY,f.energy+FROG_RULES.warpGain);
+  awardEnergy(f, FROG_RULES.warpGain, config.rules);
  }
 }
 export function finishAscension(f:FighterState,state:MatchState){

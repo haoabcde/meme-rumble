@@ -265,6 +265,15 @@ export interface Ruleset {
   airDashPauseGravity?: boolean;
   inputBuffer: number;
   comboControlLimit: number;
+  /** Global attack damage to fighters and destructibles. Defaults to authored damage. */
+  damageMultiplier?: number;
+  /** Scales earned public energy after per-hit pacing. Defaults to 1. */
+  energyGainMultiplier?: number;
+  combatPacing?: {
+    meterMultiplier: number;
+    dealtDamageToMeter: number;
+    receivedDamageToMeter: number;
+  };
   /** Positive number of playable ticks spent down before starting to rise. */
   knockdownFrames?: number;
   /** Positive number of playable ticks spent rising before control returns. */

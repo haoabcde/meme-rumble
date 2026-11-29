@@ -615,7 +615,8 @@ export function drawInkScenery(ctx: CanvasRenderingContext2D, arena: ArenaDefini
   architecture[arena.theme](ctx, arena);
 }
 
-function drawTravelingDeck(ctx: CanvasRenderingContext2D, start: Platform, frame: number, illustrated: boolean) {
+function drawTravelingDeck(ctx: CanvasRenderingContext2D, start: Platform, frame: number,
+  illustrated: boolean, gantry?: Platform) {
   const p = platformAt(start, frame);
   const { left, right, y } = p;
   const vertical = start.travel?.axis === 'y';
@@ -623,7 +624,13 @@ function drawTravelingDeck(ctx: CanvasRenderingContext2D, start: Platform, frame
   if (vertical) {
     line(ctx, '#70768c', 5, [[pulley, start.y + start.travel!.distance - 80], [pulley, y + 8]]);
   } else {
-    const rail = start.y - 104;
+    const rail = gantry ? gantry.y + 28 : start.y - 104;
+    if (gantry) {
+      // The upper wheels overlap the illustrated beam's lower flange.
+      bar(ctx, '#3a2a38', pulley - 38, rail - 4, 76, 27);
+      bar(ctx, '#b77f57', pulley - 33, rail + 1, 66, 6);
+      for (const offset of [-26, 26]) disc(ctx, '#7e554b', pulley + offset, rail + 8, 11);
+    }
     bar(ctx, '#493747', pulley - 37, rail + 20, 74, 24);
     for (const offset of [-26, 26]) {
       disc(ctx, '#e4ae78', pulley + offset, rail + 32, 8);
@@ -647,8 +654,9 @@ function drawTravelingDeck(ctx: CanvasRenderingContext2D, start: Platform, frame
 export function drawInkMechanism(ctx: CanvasRenderingContext2D, arena: ArenaDefinition, frame: number,
   illustrated: boolean, state?: MatchState, config?: MatchConfig) {
   const c = palettes[arena.theme];
+  const gantry = illustrated && arena.id === 'harbor' ? arena.platforms.find(p => p.id === 'gantry-beam') : undefined;
   for (const start of arena.platforms) {
-    if (start.travel) drawTravelingDeck(ctx, start, frame, illustrated);
+    if (start.travel) drawTravelingDeck(ctx, start, frame, illustrated, gantry);
     if (start.prop !== 'scoreboard') continue;
     const w = start.right - start.left;
     const remaining = state && config && !config.training ? String(Math.ceil(state.remaining / config.rules.ticksPerSecond)).padStart(2, '0') : '– –';

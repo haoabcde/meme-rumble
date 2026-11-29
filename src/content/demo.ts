@@ -15,6 +15,21 @@ export const rules: Ruleset = {
   comboControlLimit: 180
 };
 
+// Shared by local, training and online play. Asset previews use authored move values.
+export const battleRules: Ruleset = {
+  ...rules,
+  damageMultiplier: .25,
+  energyGainMultiplier: .5,
+  combatPacing: {
+    meterMultiplier: 1.5,
+    dealtDamageToMeter: .45, receivedDamageToMeter: .4
+  }
+};
+
+export function onlineBattleRules(roundSeconds: number, winsToFinish: number): Ruleset {
+  return { ...battleRules, roundSeconds, winsToFinish };
+}
+
 // Development fixture for rules that future character kits may exercise.
 export const testFighter: FighterDefinition = {
   id: 'practice-dummy',

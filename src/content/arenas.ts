@@ -15,7 +15,7 @@ function stage(description: Description, surfaces: Surface[]): ArenaDefinition {
   const platforms = surfaces.map(([id, name, tier, left, right, rise, prop, travel]) =>
     ({ id, name, tier, left, right, y: floor - rise, prop, ...(travel && { travel }) }));
   return { ...description, height, floor, left: 96, right: width - 96, artFrame: [],
-    spawn: description.spawn ?? [width / 2 - 173, width / 2 + 173], platforms };
+    spawn: description.spawn ?? [width / 2 - 270, width / 2 + 270], platforms };
 }
 
 const dorm = stage({

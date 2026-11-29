@@ -8,7 +8,7 @@ function deck(id: string, name: string, tier: Platform['tier'], left: number, ri
 
 export const harbor: ArenaDefinition = {
   id: 'harbor', name: '余晖货港', theme: 'harbor', width: 4352, height: 2448, left: 96, right: 4256, floor,
-  spawn: [2009, 2355],
+  spawn: [1912, 2452],
   terrain: '贯通栈桥 · 吊盘捷径',
   description: '两岸的渡船和货柜屋面各自拉平，可跳上相连的中层栈桥。高位经检修廊和横移吊盘换边，二段跳可登上贯通两岸的龙门横梁。',
   routes: [['loading', 'gangway', 'west-gallery', 'gantry-beam'],

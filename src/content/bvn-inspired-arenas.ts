@@ -13,7 +13,7 @@ const deck = (id: string, name: string, left: number, right: number, rise: numbe
 // 5 world units lower than the painting to keep the double-jump margin usable.
 export const mistStreet: ArenaDefinition = {
   id: 'mist-street', name: '雾港长街', theme: 'court', width: 4700, height: 2644, floor: 2187, left: 96, right: 4604,
-  spawn: [2175, 2525], artFrame: [],
+  spawn: [2080, 2620], artFrame: [],
   terrain: '三段长台 · 低阶换线',
   description: '三段不等长屋顶覆盖街区，借低台二段跳登高，或沿高处跳跃换线。',
   routes: [['middle-step'], ['middle-step']],
@@ -32,7 +32,7 @@ export const mistStreet: ArenaDefinition = {
 // 1.3× mapping relative to its painted y=631 floor.
 export const layeredStreet: ArenaDefinition = {
   id: 'layered-street', name: '层叠屋街', theme: 'court', width, height, floor, left: 96, right: width - 96,
-  spawn: [1750, 2250], artFrame: [],
+  spawn: [1730, 2270], artFrame: [],
   terrain: '九段屋面 · 高低换线',
   description: '九段屋面沿街高低交错，利用起跳和空中移动从一侧追到另一侧。',
   routes: [['west-upper'], ['center-low']],

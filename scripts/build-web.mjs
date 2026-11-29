@@ -2,6 +2,7 @@ import { readFile, rename, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { audioDemoRoster } from '../dist/content/audio-demo.js';
+import { fighterAudioMimeType } from '../dist/content/fighter-kit.js';
 import { roster } from '../dist/content/roster.js';
 import { embedFighterImages } from './fighter-art.mjs';
 import { embedFighterAudio } from './fighter-audio.mjs';
@@ -13,9 +14,11 @@ const { onlineBuild, onlineUrl } = await loadOnlineConfig(root);
 const demoRoster = roster.map(entry => audioDemoRoster.find(demo => demo.fighter.id === entry.fighter.id) ?? entry);
 async function loadSoundBank(subpath, extensions) {
   const entries = await listSoundBank(root, subpath, extensions);
-  return Object.fromEntries(await Promise.all(entries.map(async ([key, , fileUrl]) => [
-    key, (await readFile(fileUrl)).toString('base64')
-  ])));
+  return Object.fromEntries(await Promise.all(entries.map(async ([key, file, fileUrl]) => {
+    const mime = fighterAudioMimeType(subpath + file);
+    if (!mime) throw Error('不支持的音频格式：' + subpath + file);
+    return [key, 'data:' + mime + ';base64,' + (await readFile(fileUrl)).toString('base64')];
+  })));
 }
 
 const [fighterImages, fighterAudio, demoAudio, gagaSounds, bananaSounds, bgmSounds] = await Promise.all([

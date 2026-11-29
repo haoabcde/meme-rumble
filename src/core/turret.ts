@@ -40,7 +40,7 @@ export function plantPowerPylon(state: MatchState, source: 0 | 1, x: number, y: 
 }
 
 export function damagePowerPylon(state: MatchState, pylon: PowerPylon, events: CombatEvent[], amount = 45) {
-  pylon.hp = Math.max(0, pylon.hp - Math.max(1, Math.round(amount)));
+  pylon.hp = Math.max(0, pylon.hp - amount);
   if (pylon.hp === 0 && state.powerPylons?.[pylon.owner] === pylon) {
     state.powerPylons[pylon.owner] = null;
     events.push({ kind: 'pylon-expire', source: pylon.owner, x: pylon.x, y: pylon.y, radius: pylon.radius });
@@ -100,7 +100,7 @@ export function deployTurret(state: MatchState, kind: TurretKind, source: 0 | 1,
 export function damageTurret(state: MatchState, turret: Turret, events: CombatEvent[], amount = 45) {
   const slot = turretSlots.find(key => state.turrets[key] === turret);
   if (!slot) return;
-  turret.hp = Math.max(0, turret.hp - Math.max(1, Math.round(amount)));
+  turret.hp = Math.max(0, turret.hp - amount);
   if (turret.hp === 0) clearTurret(state, slot, events);
 }
 

@@ -24,7 +24,7 @@ export function dijiangBurialTip(
 }
 
 type Size = Pick<ArenaDefinition, 'width' | 'height'>;
-type Playfield = Size & Partial<Pick<ArenaDefinition, 'floor' | 'platforms'>>;
+type Playfield = Size & Partial<Pick<ArenaDefinition, 'id' | 'floor' | 'platforms'>>;
 type Subject = { x: number; y: number; height: number; ground?: string | null };
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -100,9 +100,12 @@ export function frameCamera(
   const fullStage = Math.max(width / arena.width, height / arena.height);
   const fit = Math.max(fullStage, Math.min(width / (right - left), (height - hud - bottom) / (feet - head)));
   const close = 1 - Math.min(1, Math.abs(a.x - b.x) / 820);
-  const combatZoom = Math.min(fit, 1.06 + (focus ? .26 : .09) * close);
+  const harbor = arena.id === 'harbor';
+  const combatZoom = Math.min(fit, harbor
+    ? .86 + (focus ? .18 : .10) * close
+    : 1.06 + (focus ? .26 : .09) * close);
   const blend = opening * opening * (3 - 2 * opening);
-  const preferred = combatZoom + (Math.min(combatZoom, width / (arena.width * .56)) - combatZoom) * blend;
+  const preferred = combatZoom + (Math.min(combatZoom, width / (arena.width * (harbor ? .62 : .56))) - combatZoom) * blend;
   const ease = 1 - Math.exp(-elapsed * .15);
   // Pull back immediately when the previous zoom would crop a fighter.
   const zoom = previous && !opening ? clamp(previous.zoom + (preferred - previous.zoom) * ease, fullStage, fit) : clamp(preferred, fullStage, fit);
@@ -122,8 +125,11 @@ export function frameCamera(
     const rise = routeBase - platform.y;
     if (platform.travel || rise <= 0) continue;
     const gap = Math.max(platform.left - Math.max(a.x, b.x), Math.min(a.x, b.x) - platform.right, 0);
-    const weight = clamp((380 - gap) / 180, 0, 1) * clamp((510 - rise) / 130, 0, 1);
-    const routeY = routeBase - Math.min(414, rise + 74) - hud / zoom;
+    // The harbor's high gantry stays in the wide combat shot while its span is nearby.
+    const gantry = harbor && platform.id === 'gantry-beam';
+    const horizontalWeight = clamp((380 - gap) / 180, 0, 1);
+    const weight = horizontalWeight * (gantry ? 1 : clamp((510 - rise) / 130, 0, 1));
+    const routeY = (gantry ? platform.y - 12 : routeBase - Math.min(414, rise + 74)) - hud / zoom;
     targetY = Math.min(targetY, fightY + (routeY - fightY) * weight);
   }
   // A fighter standing at a descending route should be able to see where it lands.

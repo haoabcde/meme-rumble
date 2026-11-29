@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
 import { arenas } from '../dist/content/arenas.js';
-import { rules } from '../dist/content/demo.js';
+import { battleRules as rules, onlineBattleRules } from '../dist/content/demo.js';
 import { roster } from '../dist/content/roster.js';
 import { createRelayMatch, stepRelayMatch } from '../dist/core/relay.js';
 import { createMatch, step } from '../dist/core/match.js';
@@ -83,7 +83,7 @@ function start(room) {
   const arena = stages.get(room.arena);
   const config = {
     arena, fighters: selections.map(id => fighters.get(id)),
-    rules: { ...rules, roundSeconds: room.roundSeconds, winsToFinish: room.winsToFinish },
+    rules: onlineBattleRules(room.roundSeconds, room.winsToFinish),
     randomSeed: randomBytes(4).readUInt32LE() || 1
   };
   const relay = teams && createRelayMatch(config, teams.map(team => team.map(id => fighters.get(id))));

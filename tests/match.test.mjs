@@ -1187,7 +1187,7 @@ test('the camera follows the fight across viewports and fits players at opposite
   for (const arena of arenas) {
     const center = arena.spawn.map(x => ({ x, y: arena.floor, height: 145 }));
     const near = frameCamera(arena, viewport, center, null, 0, true);
-    assert.ok(near.zoom > 1);
+    assert.ok(near.zoom > (arena.id === 'harbor' ? .85 : 1));
     const jumpHeight = baseline.jump * (baseline.jump - 1) / 2;
     const peak = Math.min(arena.floor - jumpHeight, ...arena.platforms.map(platform => {
       const highest = platform.travel?.axis === 'y'
@@ -1214,7 +1214,7 @@ test('the camera follows the fight across viewports and fits players at opposite
     let side = wide;
     for (let i = 0; i < 60; i++) side = frameCamera(arena, viewport, chase, side, 1, false);
     const pan = side.x + viewport.width / (2 * side.zoom) - (near.x + viewport.width / (2 * near.zoom));
-    assert.ok(side.zoom > 1 && pan > viewport.width);
+    assert.ok(side.zoom > (arena.id === 'harbor' ? .85 : 1) && pan > viewport.width);
   }
 });
 
@@ -1756,7 +1756,7 @@ test('both broadcast fighters can run and jump across the single floor with eith
   assert.deepEqual(arena.routes, [[], []]);
   assert.equal(arena.width, 4480);
   assert.equal(arena.right - arena.left, 4288);
-  assert.equal(arena.spawn[1] - arena.spawn[0], 346);
+  assert.equal(arena.spawn[1] - arena.spawn[0], 540);
 
   const settings = trainingOn(arena);
   const state = begin(settings);

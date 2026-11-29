@@ -10,6 +10,7 @@ import type {
 import { platformAt, platformContact, platformOffset } from './terrain.js';
 import { DEFAULT_KNOCKDOWN_FRAMES, DEFAULT_RISE_FRAMES, isAttack, MAX_ENERGY, MAX_TEARS, MAX_WHALE_MANA, NEUTRAL, TEAR_UNITS_PER_POINT, turretKinds } from './types.js';
 import { updateActorPresentation } from './actor-presentation.js';
+import { awardEnergy } from './energy.js';
 import { entityContacts, removeContactEntity, resolveContactEntity, updateEntities, spawnEntities } from './entities.js';
 import { destructibleEntityBox, startWhale, cinematicOwner, WHALE_RULES, riceRoll } from './whale-kit.js';
 import { frogAction, frogCanStart, startFrog, finishAscension, tickAscension, frogPowered, frogCrouching, warpFrog, settleFrogWarp, startFrogDodge, FROG_RULES } from './frog-kit.js';
@@ -57,11 +58,15 @@ interface DestructibleTracker {
   hitEntities?: number[];
 }
 
+function attackDamage(amount: number, rules: Ruleset) {
+  return amount * (rules.damageMultiplier ?? 1);
+}
+
 function damageDestructiblesInBoxes(
   state: MatchState, config: MatchConfig, source: 0 | 1, boxes: Box[], damage: number,
   tracker: DestructibleTracker, events: CombatEvent[]
 ) {
-  const dmg = Math.max(1, Math.round(damage));
+  const dmg = attackDamage(Math.max(1, Math.round(damage)), config.rules);
   for (const turret of opposingTurrets(state, source)) {
     if (tracker.hitTurrets?.includes(turret.kind)) continue;
     const box = turretBox(turret);
@@ -109,7 +114,7 @@ function damageDestructiblesInRadius(
   state: MatchState, config: MatchConfig, source: 0 | 1, x: number, centerY: number, radius: number,
   damage: number, events: CombatEvent[]
 ) {
-  const dmg = Math.max(1, Math.round(damage));
+  const dmg = attackDamage(Math.max(1, Math.round(damage)), config.rules);
   for (const tower of opposingTurrets(state, source)) {
     const point = closestPoint(turretBox(tower), x, centerY);
     if (Math.hypot(point.x - x, point.y - centerY) < radius) damageTurret(state, tower, events, dmg);
@@ -1330,7 +1335,7 @@ function advanceProjectile(state: MatchState, config: MatchConfig, projectile: P
     }
   }
   if (!explodesOnLanding && kind !== 'sheer-heart') {
-    const dmg = Math.max(1, Math.round(action.damage));
+    const dmg = attackDamage(Math.max(1, Math.round(action.damage)), config.rules);
     const maxHitTime = disappearsOnHit ? (hit?.time ?? 1) : 1;
     const targets: { time: number; apply: () => void }[] = [];
     for (const tower of opposingTurrets(state, source)) {
@@ -1754,7 +1759,9 @@ function settle(state: MatchState, config: MatchConfig, contacts: Contact[], eve
     landed[target].push(effectiveAction === action ? contact : { ...contact, action: effectiveAction });
     defender.buffer = [];
     const baseDamage = action.damage + (shatter?.bonusDamage ?? 0);
-    const rawDamage = action.fixedDamage ? baseDamage : Math.floor(baseDamage * Math.max(35, 100 - 8 * defender.combo) / 100);
+    const pacing = config.rules.combatPacing;
+    const authoredDamage = action.fixedDamage ? baseDamage : Math.floor(baseDamage * Math.max(35, 100 - 8 * defender.combo) / 100);
+    const rawDamage = attackDamage(authoredDamage, config.rules);
     const resisted = frogPowered(defender, state);
     const amount = Math.min(defender.hp, resisted ? Math.round(rawDamage * FROG_RULES.incomingDamage * 1000) / 1000 : rawDamage);
     defender.hp = Math.round((defender.hp - amount) * 1000) / 1000;
@@ -1762,13 +1769,19 @@ function settle(state: MatchState, config: MatchConfig, contacts: Contact[], eve
       events.push({ kind: 'crystal-shatter', source, x: defender.x, y: defender.y - 68, facing, actionId: action.id });
     }
     if (amount > 0) {
+      const meterGain = (base: number, damageRate?: number) => pacing && action.slot === 'A' && damageRate !== undefined
+        ? Math.max(Math.round(base * pacing.meterMultiplier), Math.round(amount * damageRate)) : base;
       const attacker = state.fighters[source];
       if (attacker.whaleMana !== undefined && action.slot === 'A') attacker.whaleMana = Math.min(MAX_WHALE_MANA, attacker.whaleMana + 8);
       if (attacker.energy !== undefined && action.slot && action.slot !== 'ULT' && !frogPowered(attacker, state)) {
-        attacker.energy = Math.min(MAX_ENERGY, attacker.energy + (action.energyGain ?? config.fighters[source].ultimateGain?.onHit ?? 20));
+        awardEnergy(attacker,
+          meterGain(action.energyGain ?? config.fighters[source].ultimateGain?.onHit ?? 20, pacing?.dealtDamageToMeter),
+          config.rules);
       }
       if (defender.energy !== undefined && !frogPowered(defender, state)) {
-        defender.energy = Math.min(MAX_ENERGY, defender.energy + (config.fighters[target].ultimateGain?.onHurt ?? 10));
+        awardEnergy(defender,
+          meterGain(config.fighters[target].ultimateGain?.onHurt ?? 10, pacing?.receivedDamageToMeter),
+          config.rules);
       }
       addTearUnits(defender, 5 * TEAR_UNITS_PER_POINT);
       if (earnsTears) addTearUnits(attacker, 8 * TEAR_UNITS_PER_POINT);
@@ -2053,7 +2066,7 @@ export function step(state: MatchState, inputs: Duo<InputFrame>, config: MatchCo
       const nextTick = (fighter.cryEnergyRemainder ?? 0) + 1;
       if (nextTick >= 10) {
         fighter.cryEnergyRemainder = 0;
-        fighter.energy = clamp(fighter.energy + cryEnergyPer10Ticks, 0, MAX_ENERGY);
+        awardEnergy(fighter, cryEnergyPer10Ticks, config.rules);
       } else {
         fighter.cryEnergyRemainder = nextTick;
       }

@@ -1,4 +1,4 @@
-import { rules } from '../content/demo.js';
+import { battleRules as rules, onlineBattleRules } from '../content/demo.js';
 import { arenas } from '../content/arenas.js';
 import { roster } from '../content/roster.js';
 import { actionFor, clearBufferedInputs, createMatch, step, ultimateAvailability } from '../core/match.js';
@@ -379,7 +379,7 @@ function enterOnlineMatch(packet: OnlineStart) {
   onlineSeat = packet.seat;
   relay = null;
   config = {
-    rules: { ...rules, roundSeconds: packet.roundSeconds, winsToFinish: packet.winsToFinish },
+    rules: onlineBattleRules(packet.roundSeconds, packet.winsToFinish),
     arena, fighters: [one.fighter, two.fighter]
   };
   if (packet.teams) {

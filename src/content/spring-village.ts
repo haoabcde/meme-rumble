@@ -10,7 +10,7 @@ const roof = (id: string, name: string, tier: Platform['tier'], left: number, ri
 
 export const springVillage: ArenaDefinition = {
   id: 'spring-village', name: '花见晴街', theme: 'court', width, height, floor,
-  left: 96, right: width - 96, spawn: [2003, 2349], artFrame: [],
+  left: 96, right: width - 96, spawn: [1906, 2446], artFrame: [],
   terrain: '花街屋面 · 远廊换线',
   description: '沿错落屋面上到三处长廊，再跳回花街或从屋面下穿追击。',
   routes: [['east-low'], ['east-low']],
