@@ -24,7 +24,7 @@ export function frogAction(action:FighterAction|undefined,f:FighterState,state:M
 }
 export function frogCanStart(action:FighterAction,f:FighterState,state:MatchState){
  if(!('frog' in action))return true;
- if(action.frog==='global'&&!f.ground&&!frogPowered(f,state))return false;
+ if((action.frog==='global'||action.frog==='laugh')&&!f.ground&&!frogPowered(f,state))return false;
  if(action.frog==='crouch'&&(f.frogCrouchCooldownUntil??0)>state.arenaFrame)return false;
  if(action.frog==='global'&&(f.frogGlobalCooldownUntil??0)>state.arenaFrame)return false;
  return !(action.frog==='ascend'&&frogPowered(f,state));

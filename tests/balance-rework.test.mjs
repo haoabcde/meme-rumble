@@ -365,7 +365,7 @@ test('whale mana gates tornado and eating rice restores mana deterministically',
   const { state, config } = makeMatch([whale.fighter, testFighter], 900);
   const whaleState = state.fighters[0];
   whaleState.whaleMana = 0;
-  const denied = step(state, [press('B', 1), NEUTRAL], config);
+  const denied = step(state, [press('C', -1), NEUTRAL], config);
   assert.ok(denied.some(event => event.kind === 'skill-unavailable'));
   assert.equal(whaleState.attack, null);
   state.randomState = 42; // First deterministic roll selects the eat outcome.
@@ -378,7 +378,6 @@ test('rebound directional skills select the same actions on both sides', () => {
   const cases = [
     [gaga.fighter, 'B', 1, 'gaga-ground-pole-throw'],
     [gaga.fighter, 'C', 1, 'gaga-xiranite-guard'],
-    [whale.fighter, 'B', 1, 'tornado'],
     [whale.fighter, 'C', -1, 'tornado-up']
   ];
   for (const [fighter, key, y, expected] of cases) {
@@ -436,8 +435,8 @@ test('whale recovers precisely 30 mana by collecting its own grounded rice', () 
   assert.equal(state.entities.some(entity => entity.id === rice.id), false);
 });
 
-test('whale pays exact mana costs for each tornado and gains eight on a landed tail', () => {
-  for (const [key, direction, action, cost] of [['B', 1, 'tornado', 20], ['C', -1, 'tornado-up', 25]]) {
+test('whale pays mana for the stationary tornado and gains eight on a landed tail', () => {
+  for (const [key, direction, action, cost] of [['C', -1, 'tornado-up', 25]]) {
     const { state, config } = makeMatch([whale.fighter, testFighter], 900);
     state.fighters[0].whaleMana = 80;
     step(state, [press(key, direction), NEUTRAL], config);

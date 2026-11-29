@@ -61,10 +61,9 @@ test('rice direct hit damages and roots, floor contact only roots, airborne root
   const miss=setup(source,1300);miss.press('B');miss.run(135);assert.equal(miss.state.entities.length,0);
  }
 });
-test('down U tornado travels off stage, up I tornado snapshots target x/caster y',()=>{
+test('down U is unbound, up I tornado snapshots target x/caster y',()=>{
  for(const source of [0,1]){
-  const t=setup(source,800),x=t.caster.x;t.press('B',1);t.run(14);const e=t.state.entities.find(e=>e.definition.behavior==='spin');const ex=e.x;t.run(8);assert.equal(e.x-ex,24*e.facing*8);assert.equal(t.caster.x,x);
-  t.run(180);assert.equal(t.state.entities.length,0);
+  const t=setup(source,800),mana=t.caster.whaleMana;t.press('B',1);assert.equal(t.caster.attack,null);assert.equal((t.state.entities??[]).length,0);assert.equal(t.caster.whaleMana,mana);t.press('B');assert.ok(['rice','whale-eat'].includes(t.caster.attack?.id));
   const up=setup(source,800);up.target.y-=120;up.target.ground=null;up.press('C',-1);up.run(12);const u=up.state.entities.find(e=>e.definition.behavior==='spin-up');assert.equal(u.x,up.target.x);assert.equal(u.y,up.caster.y);const ux=u.x;up.target.x+=200;up.run(20);assert.equal(u.x,ux);assert.equal(u.windTicks,20);up.run(40);assert.equal(up.state.entities.length,0);
  }
 });
@@ -163,10 +162,10 @@ test('down I uses the whirlwind dash without inventing a shelter', () => {
  }
 });
 
-test('both ranged tornado commands consume their respective mana costs',()=>{
+test('stationary tornado consumes its mana cost',()=>{
  for(const source of [0,1]){
   const t=setup(source,1000);
-  for(const fixed of [false,true,false,true]){const time=t.state.arenaFrame,energy=t.caster.energy;t.caster.whaleMana=100;t.press(fixed?'C':'B',fixed?-1:1);assert.equal(t.caster.attack.id,fixed?'tornado-up':'tornado');assert.equal(t.caster.energy,energy);assert.ok(t.caster.whaleMana < 100);for(let i=0;i<40&&t.caster.attack;i++)t.tick();assert.equal(t.caster.attack,null);assert.ok(t.state.arenaFrame-time<40);}
+  for(const fixed of [true,true]){const time=t.state.arenaFrame,energy=t.caster.energy;t.caster.whaleMana=100;t.press('C',-1);assert.equal(t.caster.attack.id,'tornado-up');assert.equal(t.caster.energy,energy);assert.ok(t.caster.whaleMana < 100);for(let i=0;i<40&&t.caster.attack;i++)t.tick();assert.equal(t.caster.attack,null);assert.ok(t.state.arenaFrame-time<40);}
  }
 });
 test('whale state, projectile physics, multihits and root restore deterministically; freeze pauses ages',()=>{

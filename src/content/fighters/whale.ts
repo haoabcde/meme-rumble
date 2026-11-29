@@ -73,6 +73,6 @@ export const whale=defineFighter({id:'whale',name:'大肥鱼',accent:'#75a9ff',h
  stats:{run:8.5,airSpeed:9,jump:18,airJump:17,dash:28,airDash:true,hurtbox:{x:-27,y:-140,w:54,h:140},bodyWidth:72},
  commonMoves:[tail(1),tail(2),tail(3),tailLaunch,whaleBreaker,{...tail(1),id:'common-air',name:'空中尾击',posture:'air',advance:0,linkOnly:false,chainAfter:undefined,cancelOnHit:['B','C','ULT'],airControl:.35}],
  guardCounter:{windowFrames:8,actionId:'whale-counter',whileGuarding:false},
- signatureMoves:[rice(),rice(true),spin(),{...spin(true),slot:'C'},whirlwindDash,counter,{...rice(),id:'whale-eat',name:'贪吃反噬',whale:'eat',audioTimeline:[voice('eat-voice'),sfx(3,'eat')],linkOnly:true,entities:[],startup:6,recovery:11,animation:[{frame:0,cell:68},{frame:3,cell:71},{frame:14,cell:77}]}],
+ signatureMoves:[rice(),rice(true),{...spin(true),slot:'C'},whirlwindDash,counter,{...rice(),id:'whale-eat',name:'贪吃反噬',whale:'eat',audioTimeline:[voice('eat-voice'),sfx(3,'eat')],linkOnly:true,entities:[],startup:6,recovery:11,animation:[{frame:0,cell:68},{frame:3,cell:71},{frame:14,cell:77}]}],
  ultimate:{cost:MAX_ENERGY,move:ultimateMove,variants:[{cost:ENERGY_PER_STOCK,move:tacticalMove}]}
 });

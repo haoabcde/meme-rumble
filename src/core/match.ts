@@ -787,7 +787,7 @@ function updateControl(
     slotPriority.indexOf(a.slot) - slotPriority.indexOf(b.slot));
   for (const candidate of candidates) {
     const chordSize = candidate.comboKeys?.length ?? 0;
-    const command = f.buffer.find(item => matchesCommand(candidate, item) &&
+    const command = f.buffer.find(item => !(definition.id === 'whale' && item.key === 'B' && item.directions.includes('down')) && matchesCommand(candidate, item) &&
       (candidate.direction || !postureMoves.some(move => move.direction && !move.linkOnly &&
         (move.comboKeys?.length ?? 0) >= chordSize && matchesCommand(move, item))));
     if (!command) continue;

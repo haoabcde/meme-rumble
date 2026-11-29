@@ -37,8 +37,8 @@ test('whale and frog ordinary punches participate in combo damage scaling',()=>{
   }
 });
 
-test('both tornadoes deal actual damage and stationary tornado is stronger',()=>{
+test('stationary tornado deals actual damage and the removed moving tornado cannot fire',()=>{
   const damage=(key,y)=>simulate(whale,frame=>frame===0?{...NEUTRAL,pressed:[key],y}:NEUTRAL,220).hits[0]?.amount;
-  assert.equal(damage('B',1),50);
+  assert.equal(damage('B',1),undefined);
   assert.equal(damage('C',-1),65);
 });

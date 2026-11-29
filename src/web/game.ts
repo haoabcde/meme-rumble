@@ -552,7 +552,7 @@ function costHint(action: FighterAction) {
 
 function postureHint(action: FighterAction, form: 'base' | 'alt' = 'base', fighterId?: string) {
   if (isAttack(action) && (action.frog === 'laugh' || action.frog === 'global') && action.posture === 'any') {
-    return action.frog === 'laugh' || (form === 'alt' && fighterId === 'frog') ? '地空' : '地面／强化可空中';
+    return form === 'alt' && fighterId === 'frog' ? '地空' : '地面／强化可空中';
   }
   return action.posture === 'any' ? '地空' : action.posture === 'ground' ? '地面' : '空中';
 }

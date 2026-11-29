@@ -160,10 +160,10 @@ test('angel takes 0.88x actual melee and rice damage on either seat, without hea
  }
 });
 
-test('normal laugh works in air while the unempowered global wave still requires ground',()=>{
+test('both laughs require ground before ascension and powered laughter works in air',()=>{
  for(const source of [0,1]){
   const air=setup(source,1200);air.caster.ground=null;air.caster.y=400;air.caster.vy=0;
-  air.press('B');assert.equal(air.caster.attack?.id,'frog-laugh');
+  const denied=air.press('B');assert.equal(air.caster.attack,null);assert.equal(denied.find(event=>event.kind==='skill-unavailable')?.requirement,'ground');assert.equal(air.caster.buffer.length,0);
   const t=setup(source,1200);t.caster.ground=null;t.caster.y=400;t.caster.vy=0;
   const refused=t.press('B',-1);assert.equal(refused.find(event=>event.kind==='skill-unavailable')?.requirement,'ground');
   assert.equal(t.caster.attack,null);assert.equal(t.caster.frogCasts,undefined);assert.equal(t.caster.buffer.length,0);

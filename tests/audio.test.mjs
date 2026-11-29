@@ -248,7 +248,7 @@ test('same-tick contact aliases keep the strongest copy of each sample and kind'
   assert.deepEqual(markers(context), [1, 1, 2, 1]);
 });
 
-test('frog up-O uses its tactical move while ascension starts its dedicated music', async t => {
+test('frog up-O is unbound while ascension starts its dedicated music', async t => {
   const musicBank = { 'ultimate-bgm': { src: 'open.wav' }, wave: { src: 'active.wav' } };
   const { audio, context } = audioFixture(t, [musicBank, undefined], sources);
   await finishPreload(context);
@@ -263,8 +263,8 @@ test('frog up-O uses its tactical move while ascension starts its dedicated musi
   };
 
   const { state, events } = start(-1);
-  assert.ok(events.some(event=>event.kind==='ultimate' && event.actionId==='frog-short-shockwave'));
-  assert.equal(state.fighters[0].energy,200);
+  assert.ok(!events.some(event=>event.kind==='ultimate'));
+  assert.equal(state.fighters[0].energy,300);
   assert.ok(!context.played.some(source=>source.buffer?.marker===1));
 
   audio.stopAll();

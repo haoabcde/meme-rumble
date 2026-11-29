@@ -272,7 +272,7 @@ test('production O and W+O consult the current stock and S+O never spends an unb
           const frozen = structuredClone(state);
           const availability = ultimateAvailability(state, config, seat, direction);
           assert.deepEqual(state, frozen);
-          const expectedCost = entry.fighter.id === 'banana' && direction === 'up' ? 0 : cost;
+          const expectedCost = ['banana', 'frog'].includes(entry.fighter.id) && direction === 'up' ? 0 : cost;
           assert.equal(availability.cost, expectedCost);
           const command = vertical('ULT', y);
           const events = step(state, seat === 0 ? [command, NEUTRAL] : [NEUTRAL, command], config);
@@ -313,7 +313,7 @@ test('exclusive entrances clash at equal cost and the higher stock wins symmetri
       assert.deepEqual(mirror.state.fighters.map(fighter => fighter.attack), [null, null]);
     }
   }
-  const { state, config } = match([frog, gaga], 600);
+  const { state, config } = match([whale, gaga], 600);
   state.fighters.forEach(fighter => { fighter.energy = ENERGY_PER_STOCK; });
   const events = step(state, [vertical('ULT', -1), vertical('ULT', -1)], config);
   assert.deepEqual(events.filter(event => event.kind === 'ultimate').map(event => event.source), [0, 1]);
@@ -353,8 +353,8 @@ test('clearing pending controls preserves the current strike without playing its
 });
 
 
-test('Whale and Frog can use their tactical ultimate and launcher on either seat', () => {
-  for (const entry of [whale, frog]) for (const seat of [0, 1]) {
+test('Whale can use tactical ultimate and launcher on either seat', () => {
+  for (const entry of [whale]) for (const seat of [0, 1]) {
     assert.ok(entry.fighter.actions.some(a => a.slot === 'ULT' && a.direction === 'up'));
     assert.ok(entry.fighter.actions.some(a => a.id === 'common-launch'));
     assert.ok(!entry.fighter.actions.some(a => a.id === 'whale-shelter'));
