@@ -14,7 +14,10 @@ import spAttackSrc from '../../assets/fighters/banana-star-platinum-attacks.png'
 import twAttackSrc from '../../assets/fighters/banana-the-world-attacks.png';
 import joArcadeSrc from '../../assets/fighters/banana-jo-arcade.webp';
 import joCombatSrc from '../../assets/fighters/banana-jo-combat.webp';
+import joRecoverySrc from '../../assets/fighters/banana-jo-recovery-v2.png';
 import { bananaJoRecovery, bananaJoRecoilSupport } from './banana-jo-recovery.js';
+import { cutGrid } from './pixel-sprites.mjs';
+import { recoveryFrameIndex, drawRecoveryFrame } from './recovery-frames.mjs';
 import joWalkSrc from '../../assets/fighters/banana-jo-walk.webp';
 import { drawCryingTears, drawTearJets } from './banana-fx.js';
 import { drawBananaWaveMotion } from './banana-wave-art.js';
@@ -49,6 +52,9 @@ const joArcadeAtlas = new Image();
 joArcadeAtlas.src = joArcadeSrc;
 const joCombatAtlas = new Image();
 joCombatAtlas.src = joCombatSrc;
+const joRecoveryAtlas = new Image();
+joRecoveryAtlas.src = joRecoverySrc;
+let joRecoveryFrames: HTMLCanvasElement[] = [];
 const joWalkAtlas = new Image();
 joWalkAtlas.src = joWalkSrc;
 
@@ -1011,11 +1017,17 @@ function drawJoTile(ctx: CanvasRenderingContext2D, sheet: HTMLImageElement, cols
 }
 
 export function hasBananaJoRecoveryArt() {
-  return Boolean(joCombatAtlas.naturalWidth && joArcadeAtlas.naturalWidth);
+  return Boolean(joCombatAtlas.naturalWidth && joArcadeAtlas.naturalWidth && joRecoveryFrames.length === 4);
 }
 
 export function drawBananaJoRecovery(ctx: CanvasRenderingContext2D, phase: 'fall' | 'down' | 'rise',
   vy: number, gap: number, downAge: number, rise: number, reducedMotion: boolean) {
+  if (joRecoveryFrames.length === 4) {
+    const index = recoveryFrameIndex(phase, vy, downAge, rise);
+    if (index === 4) drawJoTile(ctx, joArcadeAtlas, 3, 0);
+    else drawRecoveryFrame(ctx, joRecoveryFrames, index, [150, 110, 72, 120][index]);
+    return;
+  }
   const { angle, squash, brace, idle } = bananaJoRecovery(phase, vy, gap, downAge, rise, reducedMotion);
   const opacity = ctx.globalAlpha;
   if (brace < 1) {
@@ -1343,10 +1355,11 @@ function drawJoAwakenedBody(ctx: CanvasRenderingContext2D, f: FighterState, acti
 }
 
 export async function prepareBananaArt() {
-  await Promise.all([atlas, combatAtlas, entranceAtlas].map(image => {
+  await Promise.all([atlas, combatAtlas, entranceAtlas, joCombatAtlas, joArcadeAtlas, joRecoveryAtlas].map(image => {
     image.fetchPriority = 'high';
     return decodeImage(image);
   }));
+  if (!joRecoveryFrames.length) joRecoveryFrames = cutGrid(joRecoveryAtlas, 2, 2, { pixelate:false, cleanSmallCells:[0,1,2,3] });
 }
 
 export function drawBanana(ctx: CanvasRenderingContext2D, f: FighterState,

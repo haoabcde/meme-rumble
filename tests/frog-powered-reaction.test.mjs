@@ -33,7 +33,7 @@ test('KO uses the same empowered reaction through airborne and landed states', a
  for(const frame of [18,22,26]) assert.deepEqual(sample(ko,frame),sample(living,frame));
  // The powered drawing path must remain active when HP reaches zero.
  const art=await readFile(new URL('../src/web/frog-art.ts',import.meta.url),'utf8');
- assert.match(art,/if\(motion&&\(!powered\|\|motion\.bank==='scene'\)\)/);
+ assert.match(art,/motion\.bank==='scene'&&!f\.recovery&&!f\.launched&&f\.hp>0/);
  assert.match(art,/else actorImage\(g,angels\[0\],164,y\)/);
 });
 

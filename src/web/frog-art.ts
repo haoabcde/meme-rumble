@@ -29,6 +29,8 @@ import moveSource from '../../assets/fighters/unified-handdrawn-v1/motion/frog-r
 import goldSource from '../../assets/角色/特效/奶蛙/金色符文_V1/星芒_法环_螺旋_星轨.png';
 import travelSource from '../../assets/fighters/unified-handdrawn-v1/motion/frog-reference-v2/travel.png';
 import angelSource from '../../assets/fighters/unified-handdrawn-v1/motion/frog-reference-v2/angels.png';
+import angelRecoverySource from '../../assets/fighters/frog-angel-recovery-v2.png';
+import {recoveryFrameIndex,drawRecoveryFrame} from './recovery-frames.mjs';
 import introSource from '../../assets/fighters/unified-handdrawn-v1/motion/frog-reference-v2/intro.png';
 let normalGuard:HTMLCanvasElement;
 let basics:HTMLCanvasElement[]=[],scenes:HTMLCanvasElement[]=[];
@@ -36,6 +38,7 @@ let holyComboArt:HTMLCanvasElement[]=[];
 let dragonRiseArt:HTMLCanvasElement[]=[];
 let moves:HTMLCanvasElement[]=[],angels:HTMLCanvasElement[]=[],travel:HTMLCanvasElement[]=[],gold:HTMLCanvasElement[]=[],crouch:HTMLCanvasElement,thinking:HTMLCanvasElement,intro:HTMLImageElement;
 let angelFootprint:[number,number][]=[];
+let angelRecovery:HTMLCanvasElement[]=[];
 const cutBody=(im:HTMLImageElement,columns:number,rows:number,cleanCells:number[]=[])=>cutGrid(im,columns,rows,{pixelate:false,cleanCells});
 const load=(src:string)=>{const im=new Image();im.src=src;return decodeImage(im).then(()=>im)};
 let frogLoading:Promise<void>|undefined;
@@ -43,9 +46,10 @@ export function prepareFrogArt():Promise<void>{
  if(frogLoading)return frogLoading;
  frogLoading=Promise.all([
  load(moveSource),load(angelSource),load(introSource),load(travelSource),load(goldSource),load(crouchSource),
- load(normalGuardSource),load(basicSource),load(sceneSource),load(thinkingSource)
-]).then(([m,a,i,t,v,c,guard,basic,scene,thought])=>{
+ load(normalGuardSource),load(basicSource),load(sceneSource),load(thinkingSource),load(angelRecoverySource)
+]).then(([m,a,i,t,v,c,guard,basic,scene,thought,recovery])=>{
  moves=cutBody(m,4,2);angels=cutBody(a,2,2);travel=cutBody(t,4,2);gold=cutGrid(v,2,2);
+ angelRecovery=cutGrid(recovery,2,2,{pixelate:false,cleanSmallCells:[0,1,2,3]});
  const angel=angels[0],pixels=angel.getContext('2d')!.getImageData(0,0,angel.width,angel.height).data;
  for(let x=0;x<angel.width;x++)for(let y=angel.height-1;y>=0;y--)if(pixels[(y*angel.width+x)*4+3]>120){
   angelFootprint.push([(x-angel.width/2)*164/angel.height,(y/angel.height-1)*164]);break;
@@ -160,7 +164,7 @@ export function drawFrogActor(g:CanvasRenderingContext2D,f:FighterState,state:Ma
  if(warpAge<FROG_RULES.warpHidden)return;
  // Use the approved hand-drawn pose and travel sheets, rather than the older V25 silhouette.
  const motion=frogMotionSample(f,state,seat);
- if(motion&&(!powered||motion.bank==='scene')){
+ if(motion&&(!powered||(motion.bank==='scene'&&!f.recovery&&!f.launched&&f.hp>0))){
   const im=(motion.bank==='scene'?scenes:basics)[motion.cell];
   if(im){
    g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
@@ -176,6 +180,16 @@ export function drawFrogActor(g:CanvasRenderingContext2D,f:FighterState,state:Ma
   g.beginPath();g.rect(-250,-300,500,300);g.clip();g.translate(0,height*(1-rise));
  }
  const angelY=-18+Math.sin(state.arenaFrame*.1)*3;
+ if(powered&&angelRecovery.length===4&&(f.recovery||f.launched||!f.hp)){
+  const phase=f.recovery?.phase??(f.ground?'down':'fall');
+  const eventAge=Math.max(0,state.arenaFrame-(f.poseEvent?.tick??state.arenaFrame));
+  const downAge=f.poseEvent?.kind==='knockdown'||f.poseEvent?.kind==='ko'?eventAge:30;
+  const rise=f.poseEvent?.kind==='rise'?clamp(eventAge/12):0;
+  const index=recoveryFrameIndex(phase,f.vy,downAge,rise);
+  if(index===4)actorImage(g,angels[0],164,angelY);
+  else drawRecoveryFrame(g,angelRecovery,index,[164,125,90,145][index]);
+  g.restore();return;
+ }
  if(powered){
   const reaction=frogPoweredReaction(f,state);
   const footprint=angelFootprint.map(([x,y])=>[x,y+angelY] as [number,number]);
