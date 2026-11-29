@@ -1,4 +1,5 @@
 import { bananaActionIds as ids } from '../content/fighters/banana.js';
+import { decodeImage } from './image-loader.js';
 import type { ActionDefinition, ArenaDefinition, CombatEvent, FighterState, MatchState } from '../core/types.js';
 import bananaSprites from '../../assets/fighters/banana-arcade-actions.webp';
 import bananaJetExpressions from '../../assets/fighters/banana-jet-expressions.webp';
@@ -1344,7 +1345,7 @@ function drawJoAwakenedBody(ctx: CanvasRenderingContext2D, f: FighterState, acti
 export async function prepareBananaArt() {
   await Promise.all([atlas, combatAtlas, entranceAtlas].map(image => {
     image.fetchPriority = 'high';
-    return image.decode();
+    return decodeImage(image);
   }));
 }
 

@@ -2199,6 +2199,13 @@ img { display: block; }
 /* ==========================================================================
    Toast Notice & Persona 5 Calling Card Dialogs (Top-Layer Animated)
    ========================================================================== */
+.asset-loading { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: #090a14bd; }
+.asset-loading-card { width: min(380px, calc(100vw - 48px)); padding: 22px; border: 3px solid #f7f5ed; background: #15131b; color: #fff; box-shadow: 7px 7px 0 #dc253d; font-weight: 800; }
+.asset-loading-card strong { display: block; margin-bottom: 12px; font-size: 20px; }
+.asset-loading-track { height: 12px; margin-bottom: 10px; background: #51454b; border: 1px solid #fff; }
+.asset-loading-track > div { width: 0; height: 100%; background: #ffe45c; transition: width .16s ease; }
+#asset-loading-detail { font-size: 13px; }
+#asset-loading-count { float: right; color: #ffe45c; font-variant-numeric: tabular-nums; }
 .ui-notice {
   position: fixed;
   z-index: 20;

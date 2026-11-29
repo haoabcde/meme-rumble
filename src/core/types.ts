@@ -367,7 +367,6 @@ export interface FighterState {
   energy: number;
   cryEnergyRemainder?: number;
   joAwakened?: boolean;
-  joUntil?: number;
   bombMark?: { source: 0 | 1; remaining: number };
   crystalMark?: { source: 0 | 1; remaining: number };
   slow: number;
@@ -483,7 +482,7 @@ export interface CombatEvent {
   radius?: number;
   turretKind?: TurretKind;
   surface?: { left: number; right: number };
-  requirement?: 'ground' | 'recovery' | 'mana';
+  requirement?: 'ground' | 'recovery' | 'mana' | 'cooldown';
   ultimateReason?: UltimateUnavailable;
   chain?: number;
   direction?: Side;

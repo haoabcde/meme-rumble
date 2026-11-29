@@ -22,7 +22,6 @@ export const bananaAdditionalActionIds = {
 
 export const bananaComboNames = ['左爪挠挠', '右爪挠挠', '蕉头顶撞', '嚎啕震开'];
 export const bananaWaveTitle = 'JO化觉醒';
-export const BANANA_JO_DURATION = 840;
 
 const normalMoves: NormalMove[] = [
   {

@@ -335,6 +335,15 @@ test('holding C during a normal or laugh enters crouch on the exact recovery-end
   t.tick();assert.equal(t.caster.attack.id,'frog-crouch');t.run(13);assert.equal(t.caster.attack,null);
  }
 });
+test('crouch can be used again as soon as a missed crouch recovers, and confirms from a landed normal',()=>{
+ for(const source of [0,1]){
+  const t=setup(source,1200);t.press('C');t.tick();t.run(13);
+  assert.equal(t.caster.attack,null);t.press('C');assert.equal(t.caster.attack?.id,'frog-crouch');
+  const hit=setup(source,90);hit.press('A');
+  for(let i=0;i<20 && (!hit.caster.attack?.landed || hit.state.freeze);i++)hit.tick();
+  assert.equal(hit.caster.attack?.landed,true);hit.press('C');assert.equal(hit.caster.attack?.id,'frog-crouch');
+ }
+});
 test('releasing C before recovery ends cannot leave a stale crouch intent',()=>{
  for(const source of [0,1]){
   const t=setup(source,1200);t.press('B');t.run(2);

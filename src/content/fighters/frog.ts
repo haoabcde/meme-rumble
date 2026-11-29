@@ -12,7 +12,7 @@ const combo=(stage:number):ActionDefinition=>({
  radial:stage===4,damage:[28,28,32,20,50][stage-1],fixedDamage:true,
  hitstun:stage===5?28:22,blockstun:7,guardCost:stage===5?20:10,push:stage===4?4.5:stage===5?9:1.8,lift:stage===5?9:0,
  stop:stage===5?5:3,advance:stage===5?9:stage===4?0:1.8,chainAfter:10,
- cancelOnHit:stage<5?[ids[stage],'B','ULT',...(stage<=2?['common-launch','dash']:[])]:[],
+ cancelOnHit:stage<5?[ids[stage],'B','C','ULT',...(stage<=2?['common-launch','dash']:[])]:[],
  pose:stage===5?'finish':stage===4?'rise':'strike',impact:stage===5?'heavy':stage>=3?'medium':'light',
  feedback:{audio:{clip:'melee-hit'},color:'#ffe1a1',shake:stage===5?3:1.3,flash:.5}
 });

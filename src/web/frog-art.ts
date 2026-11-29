@@ -3,6 +3,7 @@ import basicSource from '../../assets/fighters/unified-handdrawn-v1/motion/frog-
 import sceneSource from '../../assets/fighters/unified-handdrawn-v1/motion/frog-reference-v2/scenes.png';
 import {frogMotionSample} from './frog-motion.mjs';
 import {frogPoweredReaction,frogPoweredGroundOffset} from './frog-powered-reaction.mjs';
+import {decodeImage} from './image-loader.js';
 import locomotionV25 from '../../assets/角色/动作/手绘轻像素_V2/游戏图集/奶蛙_步态起落.webp';
 import {registerLocomotion,setActorMotion,setFrogHurtPoses,drawActorMotion} from './actor-motion.mjs';
 import holyComboSource from '../../assets/角色/特效/奶蛙/强化普攻_V22/白金焰羽_八部件.png';
@@ -36,8 +37,11 @@ let dragonRiseArt:HTMLCanvasElement[]=[];
 let moves:HTMLCanvasElement[]=[],angels:HTMLCanvasElement[]=[],travel:HTMLCanvasElement[]=[],gold:HTMLCanvasElement[]=[],crouch:HTMLCanvasElement,thinking:HTMLCanvasElement,intro:HTMLImageElement;
 let angelFootprint:[number,number][]=[];
 const cutBody=(im:HTMLImageElement,columns:number,rows:number,cleanCells:number[]=[])=>cutGrid(im,columns,rows,{pixelate:false,cleanCells});
-const load=(src:string)=>{const im=new Image();im.src=src;return im.decode().then(()=>im)};
-export const frogArtReady = Promise.all([
+const load=(src:string)=>{const im=new Image();im.src=src;return decodeImage(im).then(()=>im)};
+let frogLoading:Promise<void>|undefined;
+export function prepareFrogArt():Promise<void>{
+ if(frogLoading)return frogLoading;
+ frogLoading=Promise.all([
  load(moveSource),load(angelSource),load(introSource),load(travelSource),load(goldSource),load(crouchSource),
  load(normalGuardSource),load(basicSource),load(sceneSource),load(thinkingSource)
 ]).then(([m,a,i,t,v,c,guard,basic,scene,thought])=>{
@@ -49,8 +53,10 @@ export const frogArtReady = Promise.all([
  crouch=cutBody(c,1,1)[0];intro=i;normalGuard=cutBody(guard,1,1)[0];
  basics=cutBody(basic,4,4);setFrogHurtPoses([basics[8],basics[9]]);
  scenes=cutBody(scene,4,2);thinking=cutBody(thought,1,1)[0];
-});
-void frogArtReady.catch(() => {});
+ }).catch(error=>{frogLoading=undefined;throw error});
+ return frogLoading;
+}
+void prepareFrogArt().catch(() => {});
 void load(locomotionV25).then(im=>registerLocomotion(im,'frog'));
 void load(holyComboSource).then(im=>holyComboArt=cutGrid(im,4,2));
 void load(dragonRiseSource).then(im=>dragonRiseArt=registeredDragonFrames(im));

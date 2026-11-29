@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { createMatch, step, ultimateAvailability } from '../dist/core/match.js';
 import { arenas } from '../dist/content/arenas.js';
 import { rules, testFighter } from '../dist/content/demo.js';
-import { banana, bananaActionIds, bananaAdditionalActionIds, BANANA_JO_DURATION } from '../dist/content/fighters/banana.js';
+import { banana, bananaActionIds, bananaAdditionalActionIds } from '../dist/content/fighters/banana.js';
 import { frog } from '../dist/content/fighters/frog.js';
 import { gaga, gagaActionIds } from '../dist/content/fighters/gaga.js';
 import { whale } from '../dist/content/fighters/whale.js';
@@ -48,7 +48,7 @@ test('legacy skill archive preserves every pre-rework skill and rule constant', 
   assert.equal(LEGACY_GAGA_SKILLS.xiraniteGuard.active, 20);
 });
 
-test('Banana rework separates skills and ultimates: S+U burst, W+I wave, O timed JO (840f), JO O 2-bar The World', () => {
+test('Banana rework separates skills and ultimates: S+U burst, W+I wave, O lasting JO, JO O 2-bar The World', () => {
   const { state, config } = makeMatch([banana.fighter, testFighter], 100);
   const [cat, dummy] = state.fighters;
 
@@ -72,7 +72,7 @@ test('Banana rework separates skills and ultimates: S+U burst, W+I wave, O timed
   dummy.recovery = null;
   dummy.hitstun = 0;
 
-  // O costs 3 stocks for JO化觉醒, which expires after BANANA_JO_DURATION (840) arena ticks.
+  // O costs 3 stocks; JO remains active for the rest of the round.
   cat.energy = MAX_ENERGY;
   const oNormal = ultimateAvailability(state, config, 0);
   assert.equal(oNormal.action.id, bananaActionIds.joAwaken);
@@ -80,7 +80,7 @@ test('Banana rework separates skills and ultimates: S+U burst, W+I wave, O timed
   step(state, [press('ULT'), NEUTRAL], config);
   advance(state, config, 95);
   assert.equal(cat.joAwakened, true);
-  assert.ok(cat.joUntil > state.arenaFrame);
+  assert.equal(cat.joUntil, undefined);
 
   // While JO is active, O swaps to The World (2 stocks) and respects 380 range.
   const oJo = ultimateAvailability(state, config, 0);
@@ -104,10 +104,13 @@ test('Banana rework separates skills and ultimates: S+U burst, W+I wave, O timed
   assert.equal(state.timeStop, undefined);
   assert.equal(dummy.recovery.phase, 'down');
 
-  // JO expires cleanly after BANANA_JO_DURATION arena ticks.
-  advance(state, config, BANANA_JO_DURATION);
-  assert.equal(cat.joAwakened, false);
-  assert.equal(cat.joUntil, undefined);
+  // It stays active well beyond the former 840-frame limit.
+  advance(state, config, 1800);
+  assert.equal(cat.joAwakened, true);
+  state.phase = 'round-over';
+  state.phaseTicks = 1;
+  step(state, [NEUTRAL, NEUTRAL], config);
+  assert.equal(Boolean(state.fighters[0].joAwakened), false, 'new rounds reset the form');
 });
 
 test('Banana wave costs tears, has a shared 120-frame cooldown, and works in JO without a cut-in', () => {
@@ -121,7 +124,6 @@ test('Banana wave costs tears, has a shared 120-frame cooldown, and works in JO 
     const { state, config } = makeMatch([banana.fighter, testFighter], 900);
     const cat = state.fighters[0];
     cat.joAwakened = jo;
-    if (jo) cat.joUntil = state.arenaFrame + 1000;
     cat.tearUnits = 100 * TEAR_UNITS_PER_POINT;
     const frame = state.arenaFrame;
     step(state, [press('C', -1), NEUTRAL], config);
@@ -292,7 +294,7 @@ test('Gaga cooldowns and blockable range-limited crystal shatter work determinis
   }
 });
 
-test('Frog crouch early release forces 14f recovery and 90f cooldown', () => {
+test('Frog crouch early release retains 14f recovery but no extra miss cooldown', () => {
   const { state, config } = makeMatch([frog.fighter, testFighter], 180);
   const [naiva] = state.fighters;
   step(state, [hold('C', ['C']), NEUTRAL], config);
@@ -305,10 +307,8 @@ test('Frog crouch early release forces 14f recovery and 90f cooldown', () => {
   advance(state, config, 13);
   assert.equal(naiva.attack, null);
 
-  // Cannot immediately re-crouch during 90f cooldown.
-  const refused = step(state, [hold('C', ['C']), NEUTRAL], config);
-  assert.ok(refused.some(e => e.kind === 'skill-unavailable'));
-  assert.equal(naiva.attack, null);
+  step(state, [hold('C', ['C']), NEUTRAL], config);
+  assert.equal(naiva.attack?.id, 'frog-crouch');
 });
 
 test('all four down+A breakers actually damage and break a guarding opponent', () => {

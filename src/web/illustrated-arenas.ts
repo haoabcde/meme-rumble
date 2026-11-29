@@ -7,6 +7,7 @@ import mistArt from '../../assets/arenas/mist-street-reference.webp';
 import layeredArt from '../../assets/arenas/layered-street-high.webp';
 import type { ArenaDefinition } from '../core/types.js';
 import { paintTheatre } from './theatre-layout.js';
+import { decodeImage } from './image-loader.js';
 
 type Point = readonly [number, number];
 type Pin = { source: Point; world: Point };
@@ -56,11 +57,11 @@ const scenes = new Map<string, Illustration>([
 
 const sceneCache = new Map<ArenaDefinition, HTMLCanvasElement>();
 
-export async function prepareArenaArt() {
-  await Promise.all([...scenes.values()].map(({ image }) => {
-    image.fetchPriority = 'high';
-    return image.decode();
-  }));
+export async function prepareArenaArt(id: string) {
+  const scene = scenes.get(id);
+  if (!scene) return;
+  scene.image.fetchPriority = 'high';
+  await decodeImage(scene.image);
 }
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 

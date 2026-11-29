@@ -7,7 +7,7 @@ import { frogPowered, FROG_RULES } from '../core/frog-kit.js';
 import { cinematicOwner } from '../core/whale-kit.js';
 import { ENERGY_PER_STOCK, MAX_ENERGY, MAX_TEARS, NEUTRAL, TEAR_UNITS_PER_POINT, isAttack, maxPendingPresses, type ActionKey, type Axis, type CombatEvent, type Direction, type Duo, type FighterAction, type FighterDefinition, type InputFrame, type MatchConfig, type RoundResult, type Slot, type Stick, type UltimateUnavailable } from '../core/types.js';
 import { arcadeArt, comicArt, arenaArt, fighterArt, prepareFighterArt } from './art.js';
-import { frogArtReady } from './frog-art.js';
+import { prepareFrogArt } from './frog-art.js';
 import { prepareBananaArt } from './banana-art.js';
 import { prepareArenaArt } from './illustrated-arenas.js';
 import { fighterPresentation, fitPresentationArt } from './fighter-presentation.js';
@@ -334,6 +334,12 @@ function syncOnlineLobby(packet: OnlineLobby) {
     relayPicks[seat] = [lead, reserve];
     confirmed[seat] = packet.ready[seat];
   }
+  // Warm only the actual lineups and selected map. A partner can still change
+  // their selection, so never block lobby synchronization on this prefetch.
+  const warmIds = [...new Set(lineups.flat().filter((i): i is number => i !== null)
+    .map(i => roster[i].fighter.id))];
+  void prepareCharacters(warmIds).catch(error => console.warn('角色素材预加载失败，稍后会重试', error));
+  void prepareArenaArt(packet.arena).catch(error => console.warn('地图预加载失败，稍后会重试', error));
   roundSeconds = packet.roundSeconds;
   renderTimeChoices();
   roundWins.value = String(packet.winsToFinish);
@@ -1041,9 +1047,57 @@ function selectFighter(seat: Seat, index: number) {
   }
 }
 
+type AssetJob = { label: string; run: () => Promise<unknown> };
+let assetLoading = false;
+let preparingMatch = false;
+async function showAssetProgress(title: string, jobs: AssetJob[]) {
+  const panel = element('asset-loading');
+  const detail = element('asset-loading-detail');
+  const count = element('asset-loading-count');
+  const fill = element('asset-loading-fill');
+  const track = element('asset-loading-track');
+  assetLoading = true;
+  panel.hidden = false;
+  text(element('asset-loading-title'), title);
+  text(detail, '正在准备素材…');
+  text(count, '0%');
+  fill.style.width = '0%';
+  track.setAttribute('aria-valuenow', '0');
+  // Let the browser paint the panel before starting image decode.
+  await new Promise<void>(resolve => setTimeout(resolve, 0));
+  let completed = 0;
+  const pending = new Set(jobs.map(job => job.label));
+  try {
+    const results = await Promise.allSettled(jobs.map(async job => {
+      try { await job.run(); }
+      catch (cause) { throw new Error(job.label, { cause }); }
+      finally {
+        completed++;
+        pending.delete(job.label);
+        const percent = Math.round(completed * 100 / jobs.length);
+        text(detail, pending.size ? '正在准备：' + [...pending].join('、') : '准备完成');
+        text(count, percent + '%');
+        fill.style.width = percent + '%';
+        track.setAttribute('aria-valuenow', String(percent));
+      }
+    }));
+    const failure = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+    if (failure) throw failure.reason;
+  } finally {
+    panel.hidden = true;
+    assetLoading = false;
+  }
+}
+
+function prepareCharacters(ids: readonly string[]) {
+  return Promise.all([prepareFighterArt(ids),
+    ...(ids.includes('frog') ? [prepareFrogArt()] : []),
+    ...(ids.includes('banana') ? [prepareBananaArt()] : [])]).then(() => {});
+}
+
 async function confirmSeat(seat: Seat) {
   if (mode === 'online' && seat !== onlineSeat) return;
-  if (preparingSeats.has(seat)) return;
+  if (preparingSeats.size || assetLoading) return;
   if (relaySelected() && relayPicks[seat][1] === null) {
     editRelaySlot(seat, 1);
     lineupButtons[seat][1].focus();
@@ -1052,9 +1106,7 @@ async function confirmSeat(seat: Seat) {
   if (!confirmed[seat]) {
     const picks = () => relaySelected() ? [...relayPicks[seat]] : [selected[seat]];
     const selection = picks();
-    // Both clients must be able to draw a later opponent selection as well.
-    const ids = mode === 'online' ? roster.map(entry => entry.fighter.id)
-      : selection.map(index => roster[index!].fighter.id);
+    const ids = [...new Set(selection.map(index => roster[index!].fighter.id))];
     preparingSeats.add(seat);
     renderRoster();
     try {
@@ -1063,16 +1115,20 @@ async function confirmSeat(seat: Seat) {
         .filter((index): index is number => index !== null)
         .map(index => roster[index].audio);
       // Do not block matchmaking indefinitely on a slow or unavailable audio request.
-      const audioReady = Promise.race([
-        audio.prepare(audioBanks, fighterAudioSources),
-        new Promise<void>(resolve => window.setTimeout(resolve, 3000))
-      ]);
-      await Promise.all([prepareFighterArt(ids), prepareArenaArt(), audioReady,
-        ...(ids.includes('frog') ? [frogArtReady] : []),
-        ...(ids.includes('banana') ? [prepareBananaArt()] : [])]);
+      const jobs: AssetJob[] = [
+        { label: '角色与动作', run: () => prepareFighterArt(ids) },
+        ...(ids.includes('frog') ? [{ label: '奶蛙动作', run: prepareFrogArt }] : []),
+        ...(ids.includes('banana') ? [{ label: '香蕉猫动作', run: prepareBananaArt }] : []),
+        { label: '音效准备', run: () => Promise.race([
+          audio.prepare(audioBanks, fighterAudioSources),
+          new Promise<void>(resolve => window.setTimeout(resolve, 3000))
+        ]) }
+      ];
+      await showAssetProgress('正在载入角色', jobs);
       if (screen !== 'roster' || selection.join(',') !== picks().join(',')) return;
-    } catch {
-      notify('素材载入失败，请重试');
+    } catch (error) {
+      console.error('角色素材加载失败', error);
+      notify((error instanceof Error ? error.message : '角色素材') + '载入失败，请检查网络后重新确认');
       return;
     } finally {
       preparingSeats.delete(seat);
@@ -1102,6 +1158,9 @@ function selectArena(index: number) {
   const offset = index - arenaIndex;
   arenaIndex = index;
   const arena = arenas[index];
+  void prepareArenaArt(arena.id).then(() => {
+    if (screen === 'maps' && arenas[arenaIndex].id === arena.id) previewArena(mapCanvas, arena, routeVisible);
+  }).catch(error => console.warn('地图预加载失败，开战时会重试', error));
   stage.dataset.arena = arena.id;
   const waitingForHost = mode === 'online' && onlineSeat !== 0;
   for (const [id, button] of mapButtons.entries()) {
@@ -1218,7 +1277,28 @@ function enterMatch() {
   canvas.focus();
 }
 
-function startMatch(immediate = false) {
+async function startMatch(immediate = false) {
+  if (assetLoading || preparingMatch) return;
+  if (screen === 'maps') {
+    if (mode === 'online' && (onlineSeat !== 0 || !confirmed.every(Boolean))) return;
+    const arena = arenas[arenaIndex];
+    const selectedMode = mode;
+    const lineup = relaySelected() ? relayPicks.flat() : selected;
+    const ids = [...new Set(lineup.filter((index): index is number => index !== null)
+      .map(index => roster[index].fighter.id))];
+    preparingMatch = true;
+    try {
+      await showAssetProgress('正在载入对战', [
+        { label: '地图', run: () => prepareArenaArt(arena.id) },
+        { label: '角色与动作', run: () => prepareCharacters(ids) }
+      ]);
+      if (screen !== 'maps' || mode !== selectedMode || arenas[arenaIndex].id !== arena.id) return;
+    } catch (error) {
+      console.error('对战素材加载失败', error);
+      notify((error instanceof Error ? error.message : '对战素材') + '载入失败，请检查网络后重试');
+      return;
+    } finally { preparingMatch = false; }
+  }
   if (mode === 'online') {
     if (screen === 'maps' && onlineSeat === 0 && confirmed.every(Boolean)) onlineRoom.start();
     return;
@@ -1683,6 +1763,7 @@ function stickFor(seat: Seat): Stick {
 }
 
 window.addEventListener('keydown', event => {
+  if (assetLoading) { event.preventDefault(); return; }
   if (event.code === 'Tab' && screen === 'match' && !event.repeat && !guide.open && !settings.dialog.open) { event.preventDefault(); toggleQuickMoves(); return; }
   if (guide.open || timeDialog.open || settings.dialog.open || onlineRoom.open || event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement ||
@@ -1900,10 +1981,10 @@ function renderHUD() {
       text(energyLabels[seat], String(stocks));
     }
     const powered = frogPowered(fighter, state);
-    const joTimed = Boolean(fighter.joAwakened && fighter.joUntil !== undefined && fighter.joUntil > state.arenaFrame);
-    formLabels[seat].hidden = !powered && !joTimed;
+    const joActive = Boolean(fighter.joAwakened);
+    formLabels[seat].hidden = !powered && !joActive;
     if (powered) text(formLabels[seat], '强化 ' + ((fighter.ascendUntil! - state.arenaFrame) / config.rules.ticksPerSecond).toFixed(1) + ' 秒');
-    else if (joTimed) text(formLabels[seat], 'JO ' + ((fighter.joUntil! - state.arenaFrame) / config.rules.ticksPerSecond).toFixed(1) + ' 秒');
+    else if (joActive) text(formLabels[seat], 'JO');
     renderUltimateCues(seat);
     const recent = lastChains[seat];
     const hits = state.fighters[seat === 0 ? 1 : 0].combo ||
@@ -1987,7 +2068,7 @@ function renderCombatNotices(events: readonly CombatEvent[]) {
         notices.push(who + (event.amount ? ' 需要 ' + event.amount + ' 点眼泪' : ' 眼泪不足'));
       } else if (event.kind === 'skill-unavailable') {
         const name = config.fighters[event.source].actions.find(action => action.id === event.actionId)?.name ?? '进攻技';
-        const requirement = event.requirement === 'ground' ? '落地后使用' : event.requirement === 'mana' ? '蓝量不足，无法使用' : '等当前状态结束后使用';
+        const requirement = event.requirement === 'ground' ? '落地后使用' : event.requirement === 'mana' ? '蓝量不足，无法使用' : event.requirement === 'cooldown' ? '技能冷却中' : '等当前状态结束后使用';
         notices.push(who + ' ' + requirement + '「' + name + '」');
       } else if (event.ultimateReason) {
         notices.push(who + ' ' + unavailableLabels[event.ultimateReason]);

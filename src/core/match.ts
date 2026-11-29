@@ -29,7 +29,6 @@ const buildWave = {
 type Position = Pick<FighterState, 'x' | 'y'>;
 const cryEnergyPer10Ticks = 3;
 const cryUnitsPerTick = 24;
-const joAwakenDuration = 840;
 const turretCooldownTicks = 180;
 const pylonCooldownTicks = 360;
 const remoteDetonateRange = 900;
@@ -587,7 +586,6 @@ function beginActionCutIn(state: MatchState, config: MatchConfig, events: Combat
     if (!action?.cutIn || fighter.attack?.frame !== action.cutIn.at) continue;
     if (action.awakenJo) {
       fighter.joAwakened = true;
-      fighter.joUntil = state.arenaFrame + joAwakenDuration;
     }
     state.cutIn = { source, frame: 0, duration: action.cutIn.duration };
     clearBufferedInputs(state);
@@ -675,10 +673,10 @@ function updateControl(
         f.push = 0;
         f.guarding = false;
         if (f.attack.frame < crouchEnd) return;
-        f.frogCrouchCooldownUntil = state.arenaFrame + FROG_RULES.crouchCooldown;
+        f.frogCrouchCooldownUntil = state.arenaFrame + 14;
       } else {
         f.attack.frame = crouchEnd;
-        f.frogCrouchCooldownUntil = state.arenaFrame + FROG_RULES.crouchCooldown;
+        f.frogCrouchCooldownUntil = state.arenaFrame + 14;
       }
     }
   }
@@ -820,7 +818,8 @@ function updateControl(
     }
     if (!frogCanStart(action, f, state)) {
       events.push({ kind: 'skill-unavailable', source: seat, x: f.x, y: f.y, actionId: action.id,
-        requirement: f.ground ? 'recovery' : 'ground' });
+        requirement: 'frog' in action && ((action.frog === 'crouch' && (f.frogCrouchCooldownUntil ?? 0) > state.arenaFrame) ||
+          (action.frog === 'global' && (f.frogGlobalCooldownUntil ?? 0) > state.arenaFrame)) ? 'cooldown' : !f.ground ? 'ground' : 'recovery' });
       f.buffer = f.buffer.filter(item => item.sampledAt !== command.sampledAt);
       return;
     }
@@ -2026,10 +2025,6 @@ export function step(state: MatchState, inputs: Duo<InputFrame>, config: MatchCo
     if (carriedBySummon(state, seat) || diveCarrierFor(state, config, seat) !== undefined) continue;
     const fighter = state.fighters[seat];
     tickAscension(fighter, state);
-    if (fighter.joAwakened && fighter.joUntil !== undefined && fighter.joUntil <= state.arenaFrame) {
-      delete fighter.joUntil;
-      fighter.joAwakened = false;
-    }
     const lastAttack = fighter.attack;
     const lastFrame = lastAttack?.frame;
     const wasRising = fighter.recovery?.phase === 'rise';

@@ -496,6 +496,14 @@
       </dialog>
     </div>
 
+    <div id="asset-loading" class="asset-loading" role="status" aria-live="polite" hidden>
+      <div class="asset-loading-card">
+        <strong id="asset-loading-title">正在准备对战</strong>
+        <div id="asset-loading-track" class="asset-loading-track" role="progressbar" aria-label="素材准备进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="asset-loading-fill"></div></div>
+        <span id="asset-loading-detail">正在连接素材…</span>
+        <span id="asset-loading-count">0%</span>
+      </div>
+    </div>
     <p id="ui-notice" class="ui-notice" role="status" hidden></p>
     <footer class="cabinet-footer" id="cabinet-footer">
       <span id="footer-main">桌面浏览器 · 键盘操作</span>

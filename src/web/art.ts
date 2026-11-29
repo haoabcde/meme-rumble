@@ -33,6 +33,7 @@ import broadcastKit from '../../assets/arenas/broadcast-kit.webp';
 import { roster } from '../content/roster.js';
 import type { ActionDefinition, ArenaDefinition, FighterAction, FighterState, HitReaction, Projectile, ProjectileDefinition, Turret, TurretKind } from '../core/types.js';
 import { isAttack } from '../core/types.js';
+import { decodeImage } from './image-loader.js';
 import { turretFrame } from '../core/turret.js';
 import { summonAtlas } from './dijiang.js';
 import { gagaActionIds } from '../content/fighters/gaga.js';
@@ -211,7 +212,7 @@ export async function prepareFighterArt(ids: readonly string[]) {
   const images = ids.flatMap(id => [sprites[id], motionArt[id], ...(id === 'gaga' ? [baseAtlas] : [])]);
   await Promise.all(images.map(image => {
     image.fetchPriority = 'high';
-    return image.decode();
+    return decodeImage(image);
   }));
 }
 
