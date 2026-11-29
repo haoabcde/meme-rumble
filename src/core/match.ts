@@ -842,7 +842,7 @@ function updateControl(
       continue;
     }
     if (isAttack(action) && action.whaleManaCost) f.whaleMana = (f.whaleMana ?? 0) - action.whaleManaCost;
-    if (selectedId === 'whale-eat' && f.whaleMana !== undefined) f.whaleMana = Math.min(MAX_WHALE_MANA, f.whaleMana + 25);
+    if (selectedId === 'whale-eat' && f.whaleMana !== undefined) f.whaleMana = MAX_WHALE_MANA;
     if (selectedId === 'banana-tilting-tear-sea') f.bananaWaveCooldownUntil = state.arenaFrame + 60;
     if (turretKind) (f.turretCooldownUntil ??= {})[turretKind] = state.arenaFrame + turretCooldownTicks;
     if (isAttack(selectedAction) && selectedAction.plantPylon) f.pylonCooldownUntil = state.arenaFrame + pylonCooldownTicks;

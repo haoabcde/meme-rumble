@@ -371,7 +371,7 @@ test('whale mana gates tornado and eating rice restores mana deterministically',
   state.randomState = 42; // First deterministic roll selects the eat outcome.
   step(state, [press('B'), NEUTRAL], config);
   assert.equal(whaleState.attack?.id, 'whale-eat');
-  assert.equal(whaleState.whaleMana, 25);
+  assert.equal(whaleState.whaleMana, 100);
 });
 
 test('rebound directional skills select the same actions on both sides', () => {
@@ -437,7 +437,7 @@ test('whale recovers precisely 30 mana by collecting its own grounded rice', () 
 });
 
 test('whale pays exact mana costs for each tornado and gains eight on a landed tail', () => {
-  for (const [key, direction, action, cost] of [['B', 1, 'tornado', 25], ['C', -1, 'tornado-up', 25]]) {
+  for (const [key, direction, action, cost] of [['B', 1, 'tornado', 20], ['C', -1, 'tornado-up', 25]]) {
     const { state, config } = makeMatch([whale.fighter, testFighter], 900);
     state.fighters[0].whaleMana = 80;
     step(state, [press(key, direction), NEUTRAL], config);

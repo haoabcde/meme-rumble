@@ -191,7 +191,9 @@ test('both airborne rice variants release projectiles or eat according to the sa
  for(const source of [0,1])for(const up of [false,true])for(const eats of [false,true]){
   const t=setup(source,1300);t.press('jump');t.run(6);assert.equal(t.caster.ground,null);
   if(eats)t.state.randomState=1;
+  t.caster.whaleMana=3;
   const before=t.state.randomState;t.press('B',up?-1:0);assert.equal(t.caster.attack.id,eats?'whale-eat':up?'rice-up':'rice');assert.notEqual(t.state.randomState,before);
+  assert.equal(t.caster.whaleMana,eats?100:3);
   t.run(8);assert.equal(t.state.entities?.some(e=>e.definition.behavior==='rice')??false,!eats);assert.equal(t.caster.ground,null);
  }
 });

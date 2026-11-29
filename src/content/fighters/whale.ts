@@ -37,7 +37,7 @@ const rice=(up=false):ActionDefinition&{slot:'B'}=>({
  animation:[{frame:0,cell:68},{frame:8,cell:up?70:69},{frame:15,cell:77}],entities:[projectile(up?'rice-up':'rice','rice',8)]
 });
 const spin=(up=false):ActionDefinition&{slot:'B'}=>({
- id:up?'tornado-up':'tornado',name:up?'定点旋风':'旋风推进',slot:'B',posture:'ground',direction:up?'up':'down',whaleManaCost:25,
+ id:up?'tornado-up':'tornado',name:up?'定点旋风':'旋风推进',slot:'B',posture:'ground',direction:up?'up':'down',whaleManaCost:up?25:20,
  audioTimeline:[sfx(12,'wind')],
  startup:12,active:1,recovery:15,whale:up?'spin-up':'spin',hitTimeline:[],hitbox:{x:0,y:0,w:1,h:1},damage:0,hitstun:0,blockstun:0,guardCost:0,push:0,lift:0,stop:0,advance:0,pose:'strike',
  animation:[{frame:0,cell:up?76:72},{frame:6,cell:up?76:74},{frame:22,cell:77}],entities:[projectile(up?'spin-up':'spin',up?'spin-up':'spin',12)]
