@@ -84,7 +84,9 @@ test('only real unguarded normal contacts from above get extra recoil', () => {
 
 test('a fighter pushed off an upper platform falls onto the next floor and receives knockdown protection', () => {
   for (const seat of [0, 1]) {
-    const s = situation(seat, { atEdge: true });
+    const s = situation(seat, { atEdge: true, sameLevel: true });
+    s.target.x = seat === 0 ? platform.right - 2 : platform.left + 2;
+    s.source.x = s.target.x - s.direction * 75;
     assert.ok(hit(s).some(event => event.kind === 'hit'));
     for (let i = 0; i < 100 && s.target.recovery?.phase !== 'down'; i++) hit(s);
     assert.equal(s.target.ground, 'floor');

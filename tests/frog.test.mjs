@@ -33,12 +33,12 @@ test('laugh deals three independent circular hits then launches; out-of-radius e
  for(const source of [0,1]){const t=setup(source,190);t.press('B');const hits=t.run(90).filter(e=>e.kind==='hit'&&e.source===source);assert.deepEqual(hits.map(e=>e.amount),[28,28,44]);assert.equal(t.target.hp,900);assert.equal(t.caster.x,t.config.arena.spawn[source]);}
  const far=setup(0,330);far.press('B');assert.equal(far.run(80).some(e=>e.kind==='hit'),false);
 });
-test('large wave has a bounded range and height, and a 240-tick cooldown',()=>{
+test('large wave has a bounded range and height, and a 60-tick cooldown',()=>{
  for(const source of [0,1]){
-  const near=setup(source,400);near.press('B',-1);assert.equal(near.run(60).filter(e=>e.kind==='hit').length,1);
+  const near=setup(source,400);near.press('B',-1);assert.equal(near.run(54).filter(e=>e.kind==='hit').length,1);
   const refused=near.press('B',-1);assert.ok(refused.some(e=>e.kind==='skill-unavailable'));
   while(near.state.arenaFrame < near.caster.frogGlobalCooldownUntil)near.tick();near.press('B',-1);assert.equal(near.caster.attack.id,'frog-laugh-global');
-  const far=setup(source,1000);far.press('B',-1);assert.equal(far.run(60).some(e=>e.kind==='hit'),false);
+  const far=setup(source,600);far.press('B',-1);assert.equal(far.run(60).some(e=>e.kind==='hit'),false);
   const high=setup(source,400);high.target.y=320;high.target.ground='high';high.config.arena.platforms=[{id:'high',name:'high',tier:4,left:high.target.x-120,right:high.target.x+120,y:320}];high.press('B',-1);assert.equal(high.run(60).some(e=>e.kind==='hit'),false);
  }
 });

@@ -12,6 +12,7 @@ import { roster } from '../dist/content/roster.js';
 import { defineFighter } from '../dist/content/fighter-kit.js';
 import { dijiangBurialTip, frameDijiangImpact, frameDijiangLength } from '../dist/web/camera.js';
 import { aimSummon, dijiangPitch, dijiangTip, summonFallFrames } from '../dist/core/summon.js';
+import { fireTurretShot } from '../dist/core/turret.js';
 import { cpuInput } from '../dist/web/cpu.js';
 import { GagaWalk } from '../dist/web/gaga-walk.js';
 import { gagaContact } from '../dist/web/gaga-contact.js';
@@ -1542,6 +1543,47 @@ test('cannon shells arc, explode on impact and lose damage at range, and both tu
   assert.ok(fire('howitzer', 104) < 90 && fire('howitzer', 104) > 0);
   assert.equal(fire('howitzer', 250), 0);
   assert.equal(fire('howitzer', 0, 1610), 0);
+});
+
+test('normal turret bullets hit standing and airborne fighters without forcing knockdown', () => {
+  for (const source of [0, 1]) for (const airborne of [false, true]) {
+    const settings = { ...gagaConfig, fighters: source === 0 ? [gaga, gagaDummy] : [gagaDummy, gaga], arena: { ...gagaConfig.arena, platforms: [] } };
+    const state = begin(settings);
+    const target = state.fighters[1 - source], owner = state.fighters[source];
+    owner.x = source === 0 ? 500 : 1300;
+    target.x = source === 0 ? 1000 : 800;
+    if (airborne) Object.assign(target, { y: settings.arena.floor - 50, ground: null, vy: 0 });
+    const turret = { kind: 'bolt', owner: source, x: target.x + (source === 0 ? -100 : 100),
+      y: settings.arena.floor, facing: source === 0 ? 1 : -1, age: 140, hp: 90 };
+    fireTurretShot(state, settings, turret, []);
+    const events = stepFor(state, 55, [NEUTRAL, NEUTRAL], settings);
+    assert.ok(events.some(event => event.kind === 'hit' && event.actionId === gagaActionIds.turretBolt));
+    assert.ok(!events.some(event => event.kind === 'knockdown' && event.source === 1 - source));
+    assert.equal(target.recovery, null);
+    assert.equal(target.launched, undefined);
+  }
+});
+
+test('howitzer shell causes protected knockdown', () => {
+  const settings = { ...gagaConfig, arena: { ...gagaConfig.arena, platforms: [] } };
+  const state = begin(settings), [owner, target] = state.fighters;
+  owner.x = 510; target.x = 970;
+  state.turrets.howitzer = { kind: 'howitzer', owner: 0, x: 710, y: settings.arena.floor, facing: 1, age: 139, hp: 90 };
+  const events = stepFor(state, 50, [NEUTRAL, NEUTRAL], settings);
+  assert.ok(events.some(event => event.kind === 'hit' && event.actionId === gagaActionIds.grenade));
+  assert.ok(events.some(event => event.kind === 'knockdown' && event.source === 1));
+  assert.ok(target.recovery);
+});
+
+test('blocking a howitzer shell prevents its knockdown', () => {
+  const settings = { ...gagaConfig, arena: { ...gagaConfig.arena, platforms: [] } };
+  const state = begin(settings), [owner, target] = state.fighters;
+  owner.x = 510; target.x = 970; target.facing = -1;
+  state.turrets.howitzer = { kind: 'howitzer', owner: 0, x: 710, y: settings.arena.floor, facing: 1, age: 139, hp: 90 };
+  const events = stepFor(state, 60, [NEUTRAL, input([], 0, 1)], settings);
+  assert.ok(events.some(event => event.kind === 'block' && event.actionId === gagaActionIds.grenade));
+  assert.ok(!events.some(event => event.kind === 'knockdown' && event.source === 1));
+  assert.equal(target.hp, target.maxHp ?? settings.fighters[1].maxHp);
 });
 
 test('Gaga throws downward in either facing direction, hits once and then impacts the floor', () => {

@@ -1645,7 +1645,7 @@ function applyLandedResponse(defender: FighterState, landed: Contact[], frame: n
   defender.poseEvent = { kind: action.lift ? 'launch' : reaction === 'heavy' ? 'heavy' : 'hurt', tick: frame };
   defender.reaction = { kind: reaction, elapsed: 0, facing: facing === 1 ? -1 : 1 };
   if (action.knockdown && !carryDive) startKnockdown(defender);
-  else if (airborne && !defender.recovery && !carryDive) startLaunched(defender);
+  else if (airborne && action.lift > 0 && !defender.recovery && !carryDive) startLaunched(defender);
 }
 
 function settle(state: MatchState, config: MatchConfig, contacts: Contact[], events: CombatEvent[]) {

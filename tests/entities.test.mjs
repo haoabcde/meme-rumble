@@ -65,9 +65,9 @@ test('projectile spawns once, mirrors facing, and hits after the cast ends', () 
 test('entities can juggle after hitstun expires, and landing protection starts on the contact frame', () => {
   const airborneHit = {
     ...entity, offset: { x: 55, y: -180 }, lifetime: 60,
-    hitbox: { x: 0, y: -40, w: 20, h: 180 }, push: 0, hitstun: 2
+    hitbox: { x: 0, y: -40, w: 20, h: 180 }, push: 0, hitstun: 2, lift: 12
   };
-  const trailingHit = { ...airborneHit, id: 'trailing-hit', velocity: { x: 6, y: 0 } };
+  const trailingHit = { ...airborneHit, id: 'trailing-hit', velocity: { x: 6, y: 0 }, lift: 0 };
   const atGround = {
     ...entity, id: 'landing-probe', offset: { x: 240, y: -5 }, velocity: { x: 0, y: 0 },
     lifetime: 100, hitbox: { x: 0, y: 0, w: 20, h: 5 }, push: 0
