@@ -30,7 +30,7 @@ const normalMoves: NormalMove[] = [
     hitbox: { x: 20, y: -105, w: 105, h: 72 },
     damage: 34, hitstun: 20, blockstun: 8, guardCost: 6, push: 2, lift: 0,
     stop: 2, advance: 10, advanceFrom: 2, activeAdvance: 3, pose: 'strike', swingOnActive: true,
-    impact: 'light', cancelOnHit: [bananaActionIds.lift, 'dash'], joReplacement: bananaActionIds.joJab,
+    impact: 'light', cancelOnHit: [bananaActionIds.lift, 'dash', 'B', 'C'], joReplacement: bananaActionIds.joJab,
     chain: { actionId: bananaActionIds.backhand, open: 8, close: 16 }
   },
   {
@@ -39,7 +39,7 @@ const normalMoves: NormalMove[] = [
     hitbox: { x: 18, y: -108, w: 108, h: 78 },
     damage: 38, hitstun: 26, blockstun: 9, guardCost: 7, push: 3, lift: 0,
     stop: 2, advance: 8, advanceFrom: 2, activeAdvance: 2, pose: 'sweep', swingOnActive: true,
-    impact: 'light', cancelOnHit: [bananaActionIds.lift, 'dash'],
+    impact: 'light', cancelOnHit: [bananaActionIds.lift, 'dash', 'B', 'C'],
     chain: { actionId: bananaActionIds.headbutt, open: 10, close: 18 }
   },
   {
@@ -205,7 +205,7 @@ const signatureMoves: SignatureMove[] = [
     feedback: { color: '#fde047', shake: 14, flash: .85, sound: 'heavy' }
   },
   {
-    id: bananaActionIds.uppercut, name: '哭哭升龙', slot: 'B', direction: 'up', posture: 'any', tearCost: 35,
+    id: bananaActionIds.uppercut, name: '哭哭升龙', slot: 'B', direction: 'up', posture: 'any', tearCost: 25,
     startup: 6, active: 8, recovery: 20,
     hitbox: { x: -16, y: -492, w: 100, h: 404 },
     damage: 112, hitstun: 24, blockstun: 12, guardCost: 16, push: 8, lift: 18,
@@ -255,7 +255,7 @@ const signatureMoves: SignatureMove[] = [
     feedback: { color: '#fde047', shake: 16, flash: .9, sound: 'heavy' }
   },
   {
-    id: bananaAdditionalActionIds.burst, name: '回身泪爆', slot: 'B', direction: 'down', posture: 'ground', tearCost: 25,
+    id: bananaAdditionalActionIds.burst, name: '回身泪爆', slot: 'B', direction: 'down', posture: 'ground', tearCost: 18,
     startup: 7, active: 3, recovery: 19,
     hitbox: { x: -94, y: -123, w: 188, h: 120 }, radial: true,
     damage: 96, hitstun: 24, blockstun: 12, guardCost: 18, push: 15, lift: 0,
@@ -264,7 +264,7 @@ const signatureMoves: SignatureMove[] = [
 ];
 
 const wave: SignatureMove = {
-  id: bananaActionIds.wave, name: '泪海滔天', slot: 'C', direction: 'up', posture: 'ground', tearCost: 30,
+  id: bananaActionIds.wave, name: '泪海滔天', slot: 'C', direction: 'up', posture: 'ground', tearCost: 24,
   startup: 16, active: 1, recovery: 24,
   hitbox: { x: 0, y: 0, w: 0, h: 0 }, hitTimeline: [],
   projectile: { kind: 'wave', x: 105, y: -98, vx: 22, vy: 0, gravity: 0,

@@ -839,7 +839,7 @@ function updateControl(
     }
     if (isAttack(action) && action.whaleManaCost) f.whaleMana = (f.whaleMana ?? 0) - action.whaleManaCost;
     if (selectedId === 'whale-eat' && f.whaleMana !== undefined) f.whaleMana = Math.min(MAX_WHALE_MANA, f.whaleMana + 25);
-    if (selectedId === 'banana-tilting-tear-sea') f.bananaWaveCooldownUntil = state.arenaFrame + 120;
+    if (selectedId === 'banana-tilting-tear-sea') f.bananaWaveCooldownUntil = state.arenaFrame + 60;
     if (turretKind) (f.turretCooldownUntil ??= {})[turretKind] = state.arenaFrame + turretCooldownTicks;
     if (isAttack(selectedAction) && selectedAction.plantPylon) f.pylonCooldownUntil = state.arenaFrame + pylonCooldownTicks;
     if (definition.id === 'frog' && isAttack(action)) startFrog(action, f, state, config, seat);
@@ -2107,7 +2107,7 @@ export function step(state: MatchState, inputs: Duo<InputFrame>, config: MatchCo
   for (const seat of seats) {
     const fighter = state.fighters[seat];
     if (fighter.whaleMana === undefined) continue;
-    if (state.arenaFrame % config.rules.ticksPerSecond === 0) fighter.whaleMana = Math.min(MAX_WHALE_MANA, fighter.whaleMana + 3);
+    if (state.arenaFrame % config.rules.ticksPerSecond === 0) fighter.whaleMana = Math.min(MAX_WHALE_MANA, fighter.whaleMana + 5);
     if (state.entities?.length) state.entities = state.entities.filter(entity => {
       if (entity.owner !== seat || entity.definition.behavior !== 'rice' || !entity.grounded ||
           Math.abs(entity.x - fighter.x) > config.fighters[seat].bodyWidth / 2 + 24 ||

@@ -52,7 +52,7 @@ const hold = (key, pressed = [], x = 0, y = 0) => ({ ...input(pressed, x, y), he
 test('Banana equips pressure, uppercut, recharge, JO awakening, Killer Queen I, air dive J, JO up/down/U skills, wave/burst skills and The World ULT, and 5-hit JO combo', () => {
   assert.equal(new Set(bananaActions.map(move => move.id)).size, bananaActions.length);
   assert.equal(bananaComboNames.length, 4);
-  assert.deepEqual(bananaActions.filter(move => move.slot === 'B').map(move => move.tearCost), [16, 16, 10, 0, 35, 0, 25]);
+  assert.deepEqual(bananaActions.filter(move => move.slot === 'B').map(move => move.tearCost), [16, 16, 10, 0, 25, 0, 18]);
   assert.deepEqual(bananaActions.filter(move => move.slot === 'C').map(move => move.id),
     [bananaActionIds.recharge, bananaActionIds.kqBomb, bananaActionIds.kqDetonate, bananaActionIds.wave]);
   assert.equal(bananaMove(bananaActionIds.joAirDive).slot, 'A');
@@ -63,7 +63,7 @@ test('Banana equips pressure, uppercut, recharge, JO awakening, Killer Queen I, 
   assert.equal(bananaMove(bananaActionIds.joAwaken).slot, 'ULT');
   assert.equal(bananaMove(bananaActionIds.joAwaken).energyCost, MAX_ENERGY);
   assert.equal(bananaMove(bananaAdditionalActionIds.burst).slot, 'B');
-  assert.equal(bananaMove(bananaActionIds.wave).tearCost, 30);
+  assert.equal(bananaMove(bananaActionIds.wave).tearCost, 24);
   assert.equal(bananaMove(bananaActionIds.wave).slot, 'C');
   assert.equal(bananaMove(bananaActionIds.theWorld).energyCost, 2 * ENERGY_PER_STOCK);
 });
@@ -251,17 +251,17 @@ test('Holding U through depletion forces recovery and does not automatically rec
   assert.equal(tears(f), 0);
 });
 
-test('A buffered up + U spends 35 tears, hits above, and refuses to fall back when short', () => {
-  for (const value of [34, 35]) {
+test('A buffered up + U spends 25 tears, hits above, and refuses to fall back when short', () => {
+  for (const value of [24, 25]) {
     const state = begin(bananaConfig), [f, target] = state.fighters;
     setTears(f, value);
     Object.assign(target, { x: f.x + 60, ground: null, y: target.y - 155, vy: 0 });
     const combo = { ...input(['B']), sampled: [{ x: 0, y: -1 }] };
     const events = step(state, [combo, NEUTRAL], bananaConfig);
-    if (value === 34) {
+    if (value === 24) {
       assert.equal(f.attack, null);
-      assert.equal(tears(f), 34);
-      assert.equal(events.find(event => event.kind === 'tears-short')?.amount, 35);
+      assert.equal(tears(f), 24);
+      assert.equal(events.find(event => event.kind === 'tears-short')?.amount, 25);
     } else {
       assert.equal(f.attack.id, bananaActionIds.uppercut);
       assert.equal(tears(f), 0);

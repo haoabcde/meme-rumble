@@ -33,11 +33,11 @@ test('laugh deals three independent circular hits then launches; out-of-radius e
  for(const source of [0,1]){const t=setup(source,190);t.press('B');const hits=t.run(90).filter(e=>e.kind==='hit'&&e.source===source);assert.deepEqual(hits.map(e=>e.amount),[28,28,44]);assert.equal(t.target.hp,900);assert.equal(t.caster.x,t.config.arena.spawn[source]);}
  const far=setup(0,330);far.press('B');assert.equal(far.run(80).some(e=>e.kind==='hit'),false);
 });
-test('large wave has a bounded range and height, and a 360-tick cooldown',()=>{
+test('large wave has a bounded range and height, and a 240-tick cooldown',()=>{
  for(const source of [0,1]){
   const near=setup(source,400);near.press('B',-1);assert.equal(near.run(60).filter(e=>e.kind==='hit').length,1);
   const refused=near.press('B',-1);assert.ok(refused.some(e=>e.kind==='skill-unavailable'));
-  near.run(310);near.press('B',-1);assert.equal(near.caster.attack.id,'frog-laugh-global');
+  while(near.state.arenaFrame < near.caster.frogGlobalCooldownUntil)near.tick();near.press('B',-1);assert.equal(near.caster.attack.id,'frog-laugh-global');
   const far=setup(source,1000);far.press('B',-1);assert.equal(far.run(60).some(e=>e.kind==='hit'),false);
   const high=setup(source,400);high.target.y=320;high.target.ground='high';high.config.arena.platforms=[{id:'high',name:'high',tier:4,left:high.target.x-120,right:high.target.x+120,y:320}];high.press('B',-1);assert.equal(high.run(60).some(e=>e.kind==='hit'),false);
  }
@@ -105,7 +105,7 @@ test('frog buff, casts and wave hits survive snapshot replay and clear at round 
 });
 
 
-test('only empowered laugh can start in the air; ascension preserves height and fall velocity',()=>{
+test('empowered laugh starts in the air; ascension preserves height and fall velocity',()=>{
  for(const source of [0,1]){
   const t=setup(source,1200);t.caster.ascendUntil=900;t.press('jump');t.run(4);t.press('B');assert.equal(t.caster.attack.id,'frog-laugh');assert.equal(t.caster.ground,null);
   let aerialWave=false;for(let i=0;i<22;i++){t.tick();aerialWave ||= (t.state.entities??[]).some(e=>e.definition.behavior==='frog-wave'&&e.y<t.config.arena.floor-65);}
@@ -160,14 +160,16 @@ test('angel takes 0.88x actual melee and rice damage on either seat, without hea
  }
 });
 
-test('unempowered skill one rejects both airborne variants without delaying a cast until landing',()=>{
- for(const source of [0,1])for(const up of [0,-1]){
+test('normal laugh works in air while the unempowered global wave still requires ground',()=>{
+ for(const source of [0,1]){
+  const air=setup(source,1200);air.caster.ground=null;air.caster.y=400;air.caster.vy=0;
+  air.press('B');assert.equal(air.caster.attack?.id,'frog-laugh');
   const t=setup(source,1200);t.caster.ground=null;t.caster.y=400;t.caster.vy=0;
-  const refused=t.press('B',up);assert.equal(refused.find(event=>event.kind==='skill-unavailable')?.requirement,'ground');
+  const refused=t.press('B',-1);assert.equal(refused.find(event=>event.kind==='skill-unavailable')?.requirement,'ground');
   assert.equal(t.caster.attack,null);assert.equal(t.caster.frogCasts,undefined);assert.equal(t.caster.buffer.length,0);
   assert.ok(t.caster.y>400);t.run(60);assert.equal(t.caster.frogCasts,undefined);
   t.caster.ground=null;t.caster.y=400;t.caster.ascendUntil=t.state.arenaFrame+900;
-  t.press('B',up);assert.equal(t.caster.attack.id,up?'frog-laugh-global':'frog-laugh');assert.equal(t.caster.y,400);
+  t.press('B',-1);assert.equal(t.caster.attack.id,'frog-laugh-global');assert.equal(t.caster.y,400);
  }
 });
 

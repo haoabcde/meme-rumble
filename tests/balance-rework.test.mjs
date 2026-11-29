@@ -52,11 +52,11 @@ test('Banana rework separates skills and ultimates: S+U burst, W+I wave, O lasti
   const { state, config } = makeMatch([banana.fighter, testFighter], 100);
   const [cat, dummy] = state.fighters;
 
-  // S+U triggers 回身泪爆 using 25 tears and 0 energy.
+  // S+U triggers 回身泪爆 using 18 tears and 0 energy.
   const startTears = cat.tearUnits / TEAR_UNITS_PER_POINT;
   step(state, [press('B', 1), NEUTRAL], config);
   assert.equal(cat.attack.id, bananaAdditionalActionIds.burst);
-  assert.equal(cat.tearUnits / TEAR_UNITS_PER_POINT, startTears - 25);
+  assert.equal(cat.tearUnits / TEAR_UNITS_PER_POINT, startTears - 18);
   assert.equal(cat.energy, 0);
   advance(state, config, 35);
 
@@ -66,7 +66,7 @@ test('Banana rework separates skills and ultimates: S+U burst, W+I wave, O lasti
   cat.energy = ENERGY_PER_STOCK;
   step(state, [press('C', -1), NEUTRAL], config);
   assert.equal(cat.attack.id, bananaActionIds.wave);
-  assert.equal(cat.tearUnits / TEAR_UNITS_PER_POINT, 70);
+  assert.equal(cat.tearUnits / TEAR_UNITS_PER_POINT, 76);
   assert.equal(cat.energy, ENERGY_PER_STOCK);
   advance(state, config, 90);
   dummy.recovery = null;
@@ -113,11 +113,11 @@ test('Banana rework separates skills and ultimates: S+U burst, W+I wave, O lasti
   assert.equal(Boolean(state.fighters[0].joAwakened), false, 'new rounds reset the form');
 });
 
-test('Banana wave costs tears, has a shared 120-frame cooldown, and works in JO without a cut-in', () => {
+test('Banana wave costs tears, has a shared 60-frame cooldown, and works in JO without a cut-in', () => {
   const wave = banana.fighter.actions.find(action => action.id === bananaActionIds.wave);
   assert.equal(wave.damage, 140);
   assert.equal(wave.projectile.vx, 22);
-  assert.equal(wave.tearCost, 30);
+  assert.equal(wave.tearCost, 24);
   assert.equal(wave.cutIn, undefined);
   assert.equal(LEGACY_BANANA_SKILLS.wave1StockUlt.damage, 190);
   for (const jo of [false, true]) {
@@ -128,21 +128,21 @@ test('Banana wave costs tears, has a shared 120-frame cooldown, and works in JO 
     const frame = state.arenaFrame;
     step(state, [press('C', -1), NEUTRAL], config);
     assert.equal(cat.attack.id, bananaActionIds.wave);
-    assert.equal(cat.bananaWaveCooldownUntil, state.arenaFrame + 120);
+    assert.equal(cat.bananaWaveCooldownUntil, state.arenaFrame + 60);
     assert.equal(cat.energy, 0);
     advance(state, config, 45);
     assert.ok(state.arenaFrame >= frame + 45);
     assert.equal(state.cutIn, undefined);
     const events = step(state, [press('C', -1), NEUTRAL], config);
     assert.ok(events.some(event => event.kind === 'skill-unavailable' && event.actionId === bananaActionIds.wave));
-    assert.equal(cat.tearUnits / TEAR_UNITS_PER_POINT, 70);
+    assert.equal(cat.tearUnits / TEAR_UNITS_PER_POINT, 76);
     while (state.arenaFrame < cat.bananaWaveCooldownUntil) advance(state, config, 1);
     step(state, [press('C', -1), NEUTRAL], config);
     assert.equal(cat.attack.id, bananaActionIds.wave);
-    assert.equal(cat.tearUnits / TEAR_UNITS_PER_POINT, 40);
+    assert.equal(cat.tearUnits / TEAR_UNITS_PER_POINT, 52);
   }
   const { state, config } = makeMatch([banana.fighter, testFighter], 900);
-  state.fighters[0].tearUnits = 29 * TEAR_UNITS_PER_POINT;
+  state.fighters[0].tearUnits = 23 * TEAR_UNITS_PER_POINT;
   assert.ok(step(state, [press('C', -1), NEUTRAL], config).some(event => event.kind === 'tears-short'));
   assert.equal(state.fighters[0].bananaWaveCooldownUntil, undefined);
 });
@@ -437,7 +437,7 @@ test('whale recovers precisely 30 mana by collecting its own grounded rice', () 
 });
 
 test('whale pays exact mana costs for each tornado and gains eight on a landed tail', () => {
-  for (const [key, direction, action, cost] of [['B', 1, 'tornado', 30], ['C', -1, 'tornado-up', 35]]) {
+  for (const [key, direction, action, cost] of [['B', 1, 'tornado', 25], ['C', -1, 'tornado-up', 25]]) {
     const { state, config } = makeMatch([whale.fighter, testFighter], 900);
     state.fighters[0].whaleMana = 80;
     step(state, [press(key, direction), NEUTRAL], config);
@@ -450,6 +450,21 @@ test('whale pays exact mana costs for each tornado and gains eight on a landed t
   const events = advance(state, config, 10);
   assert.ok(events.some(event => event.kind === 'hit' && event.actionId === 'common-jab'));
   assert.equal(state.fighters[0].whaleMana, 28);
+});
+
+test('whale and banana can confirm a landed normal into their skills on either seat', () => {
+  for (const [fighter, key, expected] of [[whale.fighter, 'C', 'whale-whirlwind-dash'], [banana.fighter, 'B', bananaActionIds.pressure]]) {
+    for (const seat of [0, 1]) {
+      const fighters = seat === 0 ? [fighter, testFighter] : [testFighter, fighter];
+      const { state, config } = makeMatch(fighters, 85);
+      const input = value => seat === 0 ? [value, NEUTRAL] : [NEUTRAL, value];
+      step(state, input(press('A')), config);
+      for (let i = 0; i < 25 && (!state.fighters[seat].attack?.landed || state.freeze); i++) step(state, input(NEUTRAL), config);
+      assert.equal(state.fighters[seat].attack?.landed, true, fighter.id);
+      step(state, input(press(key)), config);
+      assert.equal(state.fighters[seat].attack?.id, expected, fighter.id);
+    }
+  }
 });
 
 test('active character actions contain no forward or back directional binding', () => {

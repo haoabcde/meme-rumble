@@ -11,7 +11,7 @@ const tail=(stage:1|2|3):ActionDefinition=>({
  hitbox:{x:4,y:stage===3?-166:-112,w:150,h:stage===3?158:92},damage:45,fixedDamage:true,
  hitstun:stage===3?34:22,blockstun:7,guardCost:14,push:stage===3?5.5:2.6,lift:stage===3?13:0,
  stop:4,advance:24/(stage===3?8:6),chainAfter:13,
- cancelOnHit:stage===1?['common-sweep','common-launch','dash']:stage===2?['common-finish','common-launch','dash']:['dash'],
+ cancelOnHit:stage===1?['common-sweep','common-launch','dash','B','C']:stage===2?['common-finish','common-launch','dash','B','C']:['dash','B','C'],
  audioTimeline:[voice('tail-voice-'+stage),sfx(stage===3?8:6,'tail-swing')],
  pose:stage===3?'rise':stage===1?'strike':'sweep',feedback:{audio:{clip:'tail-hit'},color:'#91d9ff',shake:stage===3?3:1.5,flash:.65},
  animation:(stage===3?[[0,0],[1,1],[3,2],[6,3],[8,4],[12,5],[19,6],[27,7]]:[[0,0],[1,1],[3,2],[5,3],[6,4],[9,5],[14,6],[21,7]])
@@ -37,7 +37,7 @@ const rice=(up=false):ActionDefinition&{slot:'B'}=>({
  animation:[{frame:0,cell:68},{frame:8,cell:up?70:69},{frame:15,cell:77}],entities:[projectile(up?'rice-up':'rice','rice',8)]
 });
 const spin=(up=false):ActionDefinition&{slot:'B'}=>({
- id:up?'tornado-up':'tornado',name:up?'定点旋风':'旋风推进',slot:'B',posture:'ground',direction:up?'up':'down',whaleManaCost:up?35:30,
+ id:up?'tornado-up':'tornado',name:up?'定点旋风':'旋风推进',slot:'B',posture:'ground',direction:up?'up':'down',whaleManaCost:25,
  audioTimeline:[sfx(12,'wind')],
  startup:12,active:1,recovery:15,whale:up?'spin-up':'spin',hitTimeline:[],hitbox:{x:0,y:0,w:1,h:1},damage:0,hitstun:0,blockstun:0,guardCost:0,push:0,lift:0,stop:0,advance:0,pose:'strike',
  animation:[{frame:0,cell:up?76:72},{frame:6,cell:up?76:74},{frame:22,cell:77}],entities:[projectile(up?'spin-up':'spin',up?'spin-up':'spin',12)]
