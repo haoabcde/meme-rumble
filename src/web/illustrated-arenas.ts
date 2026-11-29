@@ -179,8 +179,13 @@ function registerScene(arena: ArenaDefinition, { image, bands, shaft }: Illustra
   const ctx = canvas.getContext('2d', { alpha: false })!;
   const source = arena.id === 'harbor' ? harborArtwork(image) : image;
   ctx.scale(canvas.width / arena.width, canvas.height / arena.height);
+  // Keep the first sky strip near the same scale as the image instead of
+  // stretching its first 50 pixels to fill the entire upper playfield.
+  const skyScale = arena.width / image.naturalWidth;
+  const skyTop = Math.max(0, arena.floor - bands[0].rise - bands[0].row * skyScale);
+  if (skyTop > 0) drawSkyExtension(ctx, image, arena.width, skyTop, skyScale);
   const rows = lockVerticalLines([
-    { row: 0, rise: arena.floor },
+    { row: 0, rise: arena.floor - skyTop },
     ...bands,
     { row: image.naturalHeight, rise: arena.floor - arena.height }
   ].map(band => makeRow(arena, image.naturalWidth, band, shaft)));
@@ -221,7 +226,7 @@ function drawSkyExtension(ctx: CanvasRenderingContext2D, image: HTMLImageElement
   const [r, g, b] = skyColour(image);
   const sky = `rgb(${r},${g},${b})`;
   const reflection = Math.min(top, 96 * scaleY);
-  const gradient = ctx.createLinearGradient(0, 0, 0, top);
+  const gradient = ctx.createLinearGradient(0, 0, 0, Math.max(1, top - reflection));
   gradient.addColorStop(0, `rgb(${Math.round(r * .75)},${Math.round(g * .8)},${Math.round(b * .9)})`);
   gradient.addColorStop(1, sky);
   ctx.fillStyle = gradient;
