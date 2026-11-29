@@ -1,0 +1,3079 @@
+{
+  "revisions": {
+    "baseline": "4bc60dcfe06c7ae482ff53566198bc117484c857",
+    "branch": "main"
+  },
+  "recordingMethod": "最新主线场景每逻辑帧以PNG直接送入一次H.264高画质编码，1920×1080较近取景，60帧正常速度；音轨复用此前实机录制，事件逐帧一致。",
+  "clips": [
+    {
+      "id": "banana.combo",
+      "frames": 619,
+      "wallSeconds": 3.6057000000178814,
+      "fps": 171.67262944696736,
+      "p95Ms": 5.899999999999636,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 216,
+      "events": [
+        {
+          "tick": 16,
+          "kind": "swing",
+          "action": "banana-left-scratch",
+          "source": 0
+        },
+        {
+          "tick": 16,
+          "kind": "hit",
+          "action": "banana-left-scratch",
+          "source": 0,
+          "damage": 34
+        },
+        {
+          "tick": 28,
+          "kind": "swing",
+          "action": "banana-right-scratch",
+          "source": 0
+        },
+        {
+          "tick": 28,
+          "kind": "hit",
+          "action": "banana-right-scratch",
+          "source": 0,
+          "damage": 34
+        },
+        {
+          "tick": 45,
+          "kind": "swing",
+          "action": "banana-headbutt",
+          "source": 0
+        },
+        {
+          "tick": 45,
+          "kind": "hit",
+          "action": "banana-headbutt",
+          "source": 0,
+          "damage": 48
+        },
+        {
+          "tick": 68,
+          "kind": "swing",
+          "action": "banana-cry-burst",
+          "source": 0
+        },
+        {
+          "tick": 68,
+          "kind": "hit",
+          "action": "banana-cry-burst",
+          "source": 0,
+          "damage": 72
+        }
+      ],
+      "frameExport": {
+        "id": "banana.combo",
+        "frames": 216,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3.6,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 16,
+            "kind": "swing",
+            "action": "banana-left-scratch",
+            "source": 0
+          },
+          {
+            "tick": 16,
+            "kind": "hit",
+            "action": "banana-left-scratch",
+            "source": 0,
+            "damage": 34
+          },
+          {
+            "tick": 28,
+            "kind": "swing",
+            "action": "banana-right-scratch",
+            "source": 0
+          },
+          {
+            "tick": 28,
+            "kind": "hit",
+            "action": "banana-right-scratch",
+            "source": 0,
+            "damage": 34
+          },
+          {
+            "tick": 45,
+            "kind": "swing",
+            "action": "banana-headbutt",
+            "source": 0
+          },
+          {
+            "tick": 45,
+            "kind": "hit",
+            "action": "banana-headbutt",
+            "source": 0,
+            "damage": 48
+          },
+          {
+            "tick": 68,
+            "kind": "swing",
+            "action": "banana-cry-burst",
+            "source": 0
+          },
+          {
+            "tick": 68,
+            "kind": "hit",
+            "action": "banana-cry-burst",
+            "source": 0,
+            "damage": 72
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/01_四连爪击.mp4",
+      "bytes": 3090451,
+      "sha256": "4e661f6eced9a8cfd8421871ce303b4fae03d0a441d09433985aa1d777c3af5b"
+    },
+    {
+      "id": "banana.lift",
+      "frames": 505,
+      "wallSeconds": 2.8122000000178815,
+      "fps": 179.57471019016745,
+      "p95Ms": 5.899999999999636,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 168,
+      "events": [
+        {
+          "tick": 22,
+          "kind": "swing",
+          "action": "banana-tip-rise",
+          "source": 0
+        },
+        {
+          "tick": 22,
+          "kind": "hit",
+          "action": "banana-tip-rise",
+          "source": 0,
+          "damage": 85
+        }
+      ],
+      "frameExport": {
+        "id": "banana.lift",
+        "frames": 168,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 2.8,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 22,
+            "kind": "swing",
+            "action": "banana-tip-rise",
+            "source": 0
+          },
+          {
+            "tick": 22,
+            "kind": "hit",
+            "action": "banana-tip-rise",
+            "source": 0,
+            "damage": 85
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/02_向上挑击.mp4",
+      "bytes": 1469928,
+      "sha256": "5f566731a881214a4bfa36defdb1edffecb3cc9349ff34d700f98f78e3657ef1"
+    },
+    {
+      "id": "banana.slide",
+      "frames": 534,
+      "wallSeconds": 3.0059000000059606,
+      "fps": 177.65062044610303,
+      "p95Ms": 5.800000000001091,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 180,
+      "events": [
+        {
+          "tick": 25,
+          "kind": "swing",
+          "action": "banana-tear-slide",
+          "source": 0
+        },
+        {
+          "tick": 25,
+          "kind": "break",
+          "source": 0
+        },
+        {
+          "tick": 25,
+          "kind": "hit",
+          "action": "banana-tear-slide",
+          "source": 0,
+          "damage": 85
+        }
+      ],
+      "frameExport": {
+        "id": "banana.slide",
+        "frames": 180,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 25,
+            "kind": "swing",
+            "action": "banana-tear-slide",
+            "source": 0
+          },
+          {
+            "tick": 25,
+            "kind": "break",
+            "source": 0
+          },
+          {
+            "tick": 25,
+            "kind": "hit",
+            "action": "banana-tear-slide",
+            "source": 0,
+            "damage": 85
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/03_泪滑破防.mp4",
+      "bytes": 1689776,
+      "sha256": "3cc1d313c0ebca37fc42a70c3b07166356f4a19b370eedfa2083146ddfafb818"
+    },
+    {
+      "id": "banana.air",
+      "frames": 505,
+      "wallSeconds": 2.814,
+      "fps": 179.45984363894812,
+      "p95Ms": 5.80000000000291,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 168,
+      "events": [
+        {
+          "tick": 30,
+          "kind": "swing",
+          "action": "banana-air-claw",
+          "source": 0
+        },
+        {
+          "tick": 30,
+          "kind": "hit",
+          "action": "banana-air-claw",
+          "source": 0,
+          "damage": 40
+        }
+      ],
+      "frameExport": {
+        "id": "banana.air",
+        "frames": 168,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 2.8,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 30,
+            "kind": "swing",
+            "action": "banana-air-claw",
+            "source": 0
+          },
+          {
+            "tick": 30,
+            "kind": "hit",
+            "action": "banana-air-claw",
+            "source": 0,
+            "damage": 40
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/04_空中爪击.mp4",
+      "bytes": 2028923,
+      "sha256": "5f9a107236ba4c5aac1cf9d63e5f2a46cc610139744dffba3ba1901f4c1dad7d"
+    },
+    {
+      "id": "banana.pressure",
+      "frames": 646,
+      "wallSeconds": 3.6065,
+      "fps": 179.12103147095522,
+      "p95Ms": 5.899999999997817,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 216,
+      "events": [
+        {
+          "tick": 16,
+          "kind": "swing",
+          "action": "banana-high-pressure-tears",
+          "source": 0
+        },
+        {
+          "tick": 16,
+          "kind": "hit",
+          "action": "banana-high-pressure-tears",
+          "source": 0,
+          "damage": 32
+        },
+        {
+          "tick": 45,
+          "kind": "hit",
+          "action": "banana-high-pressure-tears",
+          "source": 0,
+          "damage": 32
+        },
+        {
+          "tick": 63,
+          "kind": "hit",
+          "action": "banana-high-pressure-tears",
+          "source": 0,
+          "damage": 32
+        }
+      ],
+      "frameExport": {
+        "id": "banana.pressure",
+        "frames": 216,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3.6,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 16,
+            "kind": "swing",
+            "action": "banana-high-pressure-tears",
+            "source": 0
+          },
+          {
+            "tick": 16,
+            "kind": "hit",
+            "action": "banana-high-pressure-tears",
+            "source": 0,
+            "damage": 32
+          },
+          {
+            "tick": 45,
+            "kind": "hit",
+            "action": "banana-high-pressure-tears",
+            "source": 0,
+            "damage": 32
+          },
+          {
+            "tick": 63,
+            "kind": "hit",
+            "action": "banana-high-pressure-tears",
+            "source": 0,
+            "damage": 32
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/05_高压眼泪.mp4",
+      "bytes": 2902399,
+      "sha256": "2aea3a798b7ae3313fa3876bb57c2f8eecd339dd1f2a2c80f7f29db37357ad9b"
+    },
+    {
+      "id": "banana.air-tear",
+      "frames": 539,
+      "wallSeconds": 3.0062000000178815,
+      "fps": 179.29612134814514,
+      "p95Ms": 5.80000000000291,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 180,
+      "events": [
+        {
+          "tick": 26,
+          "kind": "swing",
+          "action": "banana-air-tear",
+          "source": 0
+        },
+        {
+          "tick": 33,
+          "kind": "hit",
+          "action": "banana-air-tear",
+          "source": 0,
+          "damage": 72
+        }
+      ],
+      "frameExport": {
+        "id": "banana.air-tear",
+        "frames": 180,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 26,
+            "kind": "swing",
+            "action": "banana-air-tear",
+            "source": 0
+          },
+          {
+            "tick": 33,
+            "kind": "hit",
+            "action": "banana-air-tear",
+            "source": 0,
+            "damage": 72
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/06_空中水球.mp4",
+      "bytes": 1916784,
+      "sha256": "d725775282e6116047b542ba854cb51d8dc49a16d51583056c4f4084b9e534b2"
+    },
+    {
+      "id": "banana.air-pressure",
+      "frames": 612,
+      "wallSeconds": 3.406199999988079,
+      "fps": 179.67236216374314,
+      "p95Ms": 5.80000000000291,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 204,
+      "events": [
+        {
+          "tick": 23,
+          "kind": "swing",
+          "action": "banana-air-pressure",
+          "source": 0
+        },
+        {
+          "tick": 23,
+          "kind": "hit",
+          "action": "banana-air-pressure",
+          "source": 0,
+          "damage": 32
+        }
+      ],
+      "frameExport": {
+        "id": "banana.air-pressure",
+        "frames": 204,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3.4,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 23,
+            "kind": "swing",
+            "action": "banana-air-pressure",
+            "source": 0
+          },
+          {
+            "tick": 23,
+            "kind": "hit",
+            "action": "banana-air-pressure",
+            "source": 0,
+            "damage": 32
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/07_空中高压眼泪.mp4",
+      "bytes": 3758965,
+      "sha256": "d9f36a0818e7938c67fdbd9b86694cc1b969985fe864fd20daff11f3b689ee10"
+    },
+    {
+      "id": "banana.uppercut",
+      "frames": 540,
+      "wallSeconds": 3.0055,
+      "fps": 179.67060389286308,
+      "p95Ms": 5.899999999997817,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 180,
+      "events": [
+        {
+          "tick": 26,
+          "kind": "swing",
+          "action": "banana-cry-uppercut",
+          "source": 0
+        },
+        {
+          "tick": 26,
+          "kind": "hit",
+          "action": "banana-cry-uppercut",
+          "source": 0,
+          "damage": 112
+        }
+      ],
+      "frameExport": {
+        "id": "banana.uppercut",
+        "frames": 180,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 26,
+            "kind": "swing",
+            "action": "banana-cry-uppercut",
+            "source": 0
+          },
+          {
+            "tick": 26,
+            "kind": "hit",
+            "action": "banana-cry-uppercut",
+            "source": 0,
+            "damage": 112
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/08_哭哭升龙.mp4",
+      "bytes": 3297021,
+      "sha256": "2af40e7c9000de3f66a675c84b3e937a8aee60997f1a0af832a3f1a68ea3823f"
+    },
+    {
+      "id": "banana.burst",
+      "frames": 505,
+      "wallSeconds": 2.8114000000059605,
+      "fps": 179.62580920499727,
+      "p95Ms": 5.900000000001455,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 168,
+      "events": [
+        {
+          "tick": 12,
+          "kind": "swing",
+          "action": "banana-close-burst",
+          "source": 0
+        },
+        {
+          "tick": 19,
+          "kind": "hit",
+          "action": "banana-close-burst",
+          "source": 0,
+          "damage": 96
+        }
+      ],
+      "frameExport": {
+        "id": "banana.burst",
+        "frames": 168,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 2.8,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 12,
+            "kind": "swing",
+            "action": "banana-close-burst",
+            "source": 0
+          },
+          {
+            "tick": 19,
+            "kind": "hit",
+            "action": "banana-close-burst",
+            "source": 0,
+            "damage": 96
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/09_回身泪爆.mp4",
+      "bytes": 1476747,
+      "sha256": "fb2dd75b13ce44648dbe2c48acbd8815b35b9315ecdd3f19e944d36f0542b0e6"
+    },
+    {
+      "id": "banana.cry",
+      "frames": 577,
+      "wallSeconds": 3.211299999982119,
+      "fps": 179.67801202105466,
+      "p95Ms": 5.900000000001455,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 192,
+      "events": [
+        {
+          "tick": 12,
+          "kind": "swing",
+          "action": "banana-cry-recharge",
+          "source": 0
+        }
+      ],
+      "frameExport": {
+        "id": "banana.cry",
+        "frames": 192,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3.2,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 12,
+            "kind": "swing",
+            "action": "banana-cry-recharge",
+            "source": 0
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/10_哭泣回泪.mp4",
+      "bytes": 1258785,
+      "sha256": "5c0970ff4d5a6edc3510f8ef478dedfc84077c5bc3c01954842b5ef25c6e73e1"
+    },
+    {
+      "id": "banana.wave",
+      "frames": 595,
+      "wallSeconds": 3.412,
+      "fps": 174.38452520515827,
+      "p95Ms": 5.80000000000291,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 204,
+      "events": [
+        {
+          "tick": 28,
+          "kind": "swing",
+          "action": "banana-tilting-tear-sea",
+          "source": 0
+        },
+        {
+          "tick": 29,
+          "kind": "hit",
+          "action": "banana-tilting-tear-sea",
+          "source": 0,
+          "damage": 140
+        }
+      ],
+      "frameExport": {
+        "id": "banana.wave",
+        "frames": 204,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3.4,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 28,
+            "kind": "swing",
+            "action": "banana-tilting-tear-sea",
+            "source": 0
+          },
+          {
+            "tick": 29,
+            "kind": "hit",
+            "action": "banana-tilting-tear-sea",
+            "source": 0,
+            "damage": 140
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/11_泪海滔天.mp4",
+      "bytes": 3911700,
+      "sha256": "aa6b603149c73d9af1295b3a263939b9fc6149efdb9eca976f3d69fa7a25be7f"
+    },
+    {
+      "id": "banana.jo-awaken",
+      "frames": 742,
+      "wallSeconds": 4.209800000011921,
+      "fps": 176.25540405670077,
+      "p95Ms": 5.900000000001455,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 252,
+      "events": [
+        {
+          "tick": 12,
+          "kind": "ultimate",
+          "action": "banana-jo-awaken",
+          "source": 0
+        },
+        {
+          "tick": 78,
+          "kind": "jo-shatter",
+          "action": "banana-jo-awaken",
+          "source": 0
+        },
+        {
+          "tick": 86,
+          "kind": "swing",
+          "action": "banana-jo-awaken",
+          "source": 0
+        },
+        {
+          "tick": 86,
+          "kind": "hit",
+          "action": "banana-jo-awaken",
+          "source": 0,
+          "damage": 90
+        }
+      ],
+      "frameExport": {
+        "id": "banana.jo-awaken",
+        "frames": 252,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 4.2,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 12,
+            "kind": "ultimate",
+            "action": "banana-jo-awaken",
+            "source": 0
+          },
+          {
+            "tick": 78,
+            "kind": "jo-shatter",
+            "action": "banana-jo-awaken",
+            "source": 0
+          },
+          {
+            "tick": 86,
+            "kind": "swing",
+            "action": "banana-jo-awaken",
+            "source": 0
+          },
+          {
+            "tick": 86,
+            "kind": "hit",
+            "action": "banana-jo-awaken",
+            "source": 0,
+            "damage": 90
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/12_JO化觉醒.mp4",
+      "bytes": 9828329,
+      "sha256": "72e267d94d6498e8794f5f5d126c94f8c99e7711537dce5c6fdc08bd39ac57c7"
+    },
+    {
+      "id": "banana.jo-combo",
+      "frames": 862,
+      "wallSeconds": 4.8055,
+      "fps": 179.37779627510145,
+      "p95Ms": 5.899999999994179,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 288,
+      "events": [
+        {
+          "tick": 16,
+          "kind": "swing",
+          "action": "banana-jo-jab",
+          "source": 0
+        },
+        {
+          "tick": 16,
+          "kind": "hit",
+          "action": "banana-jo-jab",
+          "source": 0,
+          "damage": 42
+        },
+        {
+          "tick": 28,
+          "kind": "swing",
+          "action": "banana-jo-cross",
+          "source": 0
+        },
+        {
+          "tick": 28,
+          "kind": "hit",
+          "action": "banana-jo-cross",
+          "source": 0,
+          "damage": 44
+        },
+        {
+          "tick": 40,
+          "kind": "swing",
+          "action": "banana-jo-pounce",
+          "source": 0
+        },
+        {
+          "tick": 40,
+          "kind": "hit",
+          "action": "banana-jo-pounce",
+          "source": 0,
+          "damage": 52
+        },
+        {
+          "tick": 60,
+          "kind": "swing",
+          "action": "banana-jo-uppercut",
+          "source": 0
+        },
+        {
+          "tick": 60,
+          "kind": "hit",
+          "action": "banana-jo-uppercut",
+          "source": 0,
+          "damage": 56
+        },
+        {
+          "tick": 77,
+          "kind": "swing",
+          "action": "banana-jo-ora",
+          "source": 0
+        },
+        {
+          "tick": 77,
+          "kind": "hit",
+          "action": "banana-jo-ora",
+          "source": 0,
+          "damage": 12
+        },
+        {
+          "tick": 82,
+          "kind": "swing",
+          "action": "banana-jo-ora",
+          "source": 0
+        },
+        {
+          "tick": 82,
+          "kind": "hit",
+          "action": "banana-jo-ora",
+          "source": 0,
+          "damage": 10
+        },
+        {
+          "tick": 87,
+          "kind": "swing",
+          "action": "banana-jo-ora",
+          "source": 0
+        },
+        {
+          "tick": 87,
+          "kind": "hit",
+          "action": "banana-jo-ora",
+          "source": 0,
+          "damage": 9
+        },
+        {
+          "tick": 92,
+          "kind": "swing",
+          "action": "banana-jo-ora",
+          "source": 0
+        },
+        {
+          "tick": 92,
+          "kind": "hit",
+          "action": "banana-jo-ora",
+          "source": 0,
+          "damage": 7
+        },
+        {
+          "tick": 97,
+          "kind": "swing",
+          "action": "banana-jo-ora",
+          "source": 0
+        },
+        {
+          "tick": 97,
+          "kind": "hit",
+          "action": "banana-jo-ora",
+          "source": 0,
+          "damage": 6
+        },
+        {
+          "tick": 110,
+          "kind": "swing",
+          "action": "banana-jo-ora",
+          "source": 0
+        },
+        {
+          "tick": 110,
+          "kind": "hit",
+          "action": "banana-jo-ora",
+          "source": 0,
+          "damage": 33
+        }
+      ],
+      "frameExport": {
+        "id": "banana.jo-combo",
+        "frames": 288,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 4.8,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 16,
+            "kind": "swing",
+            "action": "banana-jo-jab",
+            "source": 0
+          },
+          {
+            "tick": 16,
+            "kind": "hit",
+            "action": "banana-jo-jab",
+            "source": 0,
+            "damage": 42
+          },
+          {
+            "tick": 28,
+            "kind": "swing",
+            "action": "banana-jo-cross",
+            "source": 0
+          },
+          {
+            "tick": 28,
+            "kind": "hit",
+            "action": "banana-jo-cross",
+            "source": 0,
+            "damage": 44
+          },
+          {
+            "tick": 40,
+            "kind": "swing",
+            "action": "banana-jo-pounce",
+            "source": 0
+          },
+          {
+            "tick": 40,
+            "kind": "hit",
+            "action": "banana-jo-pounce",
+            "source": 0,
+            "damage": 52
+          },
+          {
+            "tick": 60,
+            "kind": "swing",
+            "action": "banana-jo-uppercut",
+            "source": 0
+          },
+          {
+            "tick": 60,
+            "kind": "hit",
+            "action": "banana-jo-uppercut",
+            "source": 0,
+            "damage": 56
+          },
+          {
+            "tick": 77,
+            "kind": "swing",
+            "action": "banana-jo-ora",
+            "source": 0
+          },
+          {
+            "tick": 77,
+            "kind": "hit",
+            "action": "banana-jo-ora",
+            "source": 0,
+            "damage": 12
+          },
+          {
+            "tick": 82,
+            "kind": "swing",
+            "action": "banana-jo-ora",
+            "source": 0
+          },
+          {
+            "tick": 82,
+            "kind": "hit",
+            "action": "banana-jo-ora",
+            "source": 0,
+            "damage": 10
+          },
+          {
+            "tick": 87,
+            "kind": "swing",
+            "action": "banana-jo-ora",
+            "source": 0
+          },
+          {
+            "tick": 87,
+            "kind": "hit",
+            "action": "banana-jo-ora",
+            "source": 0,
+            "damage": 9
+          },
+          {
+            "tick": 92,
+            "kind": "swing",
+            "action": "banana-jo-ora",
+            "source": 0
+          },
+          {
+            "tick": 92,
+            "kind": "hit",
+            "action": "banana-jo-ora",
+            "source": 0,
+            "damage": 7
+          },
+          {
+            "tick": 97,
+            "kind": "swing",
+            "action": "banana-jo-ora",
+            "source": 0
+          },
+          {
+            "tick": 97,
+            "kind": "hit",
+            "action": "banana-jo-ora",
+            "source": 0,
+            "damage": 6
+          },
+          {
+            "tick": 110,
+            "kind": "swing",
+            "action": "banana-jo-ora",
+            "source": 0
+          },
+          {
+            "tick": 110,
+            "kind": "hit",
+            "action": "banana-jo-ora",
+            "source": 0,
+            "damage": 33
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/13_JO 五连欧拉.mp4",
+      "bytes": 10640060,
+      "sha256": "c8990f4aeb99bf4f6389c6d602a3991b4b0ccd6163f9a5687efb087e78ab1d30"
+    },
+    {
+      "id": "banana.jo-lift",
+      "frames": 576,
+      "wallSeconds": 3.2064000000059605,
+      "fps": 179.64071856254031,
+      "p95Ms": 5.799999999995634,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 192,
+      "events": [
+        {
+          "tick": 17,
+          "kind": "swing",
+          "action": "banana-jo-lift",
+          "source": 0
+        },
+        {
+          "tick": 17,
+          "kind": "hit",
+          "action": "banana-jo-lift",
+          "source": 0,
+          "damage": 92
+        }
+      ],
+      "frameExport": {
+        "id": "banana.jo-lift",
+        "frames": 192,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3.2,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 17,
+            "kind": "swing",
+            "action": "banana-jo-lift",
+            "source": 0
+          },
+          {
+            "tick": 17,
+            "kind": "hit",
+            "action": "banana-jo-lift",
+            "source": 0,
+            "damage": 92
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/14_白金升龙拳.mp4",
+      "bytes": 4893993,
+      "sha256": "3177739ba20a95eaf31bc695fbc9e29307b248d7b9b88c36c48d0a2f11c4fd2a"
+    },
+    {
+      "id": "banana.jo-slide",
+      "frames": 576,
+      "wallSeconds": 3.2065999999940393,
+      "fps": 179.62951412744673,
+      "p95Ms": 5.80000000000291,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 192,
+      "events": [
+        {
+          "tick": 25,
+          "kind": "swing",
+          "action": "banana-jo-slide",
+          "source": 0
+        },
+        {
+          "tick": 25,
+          "kind": "break",
+          "source": 0
+        },
+        {
+          "tick": 25,
+          "kind": "hit",
+          "action": "banana-jo-slide",
+          "source": 0,
+          "damage": 94
+        }
+      ],
+      "frameExport": {
+        "id": "banana.jo-slide",
+        "frames": 192,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3.2,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 25,
+            "kind": "swing",
+            "action": "banana-jo-slide",
+            "source": 0
+          },
+          {
+            "tick": 25,
+            "kind": "break",
+            "source": 0
+          },
+          {
+            "tick": 25,
+            "kind": "hit",
+            "action": "banana-jo-slide",
+            "source": 0,
+            "damage": 94
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/15_重拳破甲.mp4",
+      "bytes": 4315602,
+      "sha256": "59790f9fe263b681421cdcadc6554d5bd20a6552689179d0270531cd75b3370f"
+    },
+    {
+      "id": "banana.jo-air-dive",
+      "frames": 575,
+      "wallSeconds": 3.2115,
+      "fps": 179.0440604079091,
+      "p95Ms": 5.900000000001455,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 192,
+      "events": [
+        {
+          "tick": 27,
+          "kind": "swing",
+          "action": "banana-jo-air-dive",
+          "source": 0
+        },
+        {
+          "tick": 29,
+          "kind": "hit",
+          "action": "banana-jo-air-dive",
+          "source": 0,
+          "damage": 96
+        }
+      ],
+      "frameExport": {
+        "id": "banana.jo-air-dive",
+        "frames": 192,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3.2,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 27,
+            "kind": "swing",
+            "action": "banana-jo-air-dive",
+            "source": 0
+          },
+          {
+            "tick": 29,
+            "kind": "hit",
+            "action": "banana-jo-air-dive",
+            "source": 0,
+            "damage": 96
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/16_白金流星俯冲.mp4",
+      "bytes": 4679004,
+      "sha256": "f9f17da6c7f7ffb7e70351834fe7e8d56d64cf75611c2915501f7bc76cd91013"
+    },
+    {
+      "id": "banana.jo-sheer-heart",
+      "frames": 792,
+      "wallSeconds": 4.4067000000178815,
+      "fps": 179.72632582131442,
+      "p95Ms": 5.900000000008731,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 264,
+      "events": [
+        {
+          "tick": 17,
+          "kind": "swing",
+          "action": "banana-jo-sheer-heart",
+          "source": 0
+        },
+        {
+          "tick": 21,
+          "kind": "kq-lock",
+          "action": "banana-jo-sheer-heart",
+          "source": 0
+        },
+        {
+          "tick": 62,
+          "kind": "kq-detonate",
+          "action": "banana-jo-sheer-heart",
+          "source": 0
+        },
+        {
+          "tick": 62,
+          "kind": "hit",
+          "action": "banana-jo-sheer-heart",
+          "source": 0,
+          "damage": 112
+        }
+      ],
+      "frameExport": {
+        "id": "banana.jo-sheer-heart",
+        "frames": 264,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 4.4,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 17,
+            "kind": "swing",
+            "action": "banana-jo-sheer-heart",
+            "source": 0
+          },
+          {
+            "tick": 21,
+            "kind": "kq-lock",
+            "action": "banana-jo-sheer-heart",
+            "source": 0
+          },
+          {
+            "tick": 62,
+            "kind": "kq-detonate",
+            "action": "banana-jo-sheer-heart",
+            "source": 0
+          },
+          {
+            "tick": 62,
+            "kind": "hit",
+            "action": "banana-jo-sheer-heart",
+            "source": 0,
+            "damage": 112
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/17_第二炸弹·枯萎穿心攻击.mp4",
+      "bytes": 6268843,
+      "sha256": "7402d5403cc020ed1716447e32fc4b457e21e115fd36389f4560f148d86b933d"
+    },
+    {
+      "id": "banana.jo-anti-air",
+      "frames": 576,
+      "wallSeconds": 3.205699999988079,
+      "fps": 179.67994509846272,
+      "p95Ms": 5.899999999994179,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 192,
+      "events": [
+        {
+          "tick": 24,
+          "kind": "swing",
+          "action": "banana-jo-anti-air",
+          "source": 0
+        },
+        {
+          "tick": 24,
+          "kind": "hit",
+          "action": "banana-jo-anti-air",
+          "source": 0,
+          "damage": 34
+        },
+        {
+          "tick": 32,
+          "kind": "swing",
+          "action": "banana-jo-anti-air",
+          "source": 0
+        },
+        {
+          "tick": 32,
+          "kind": "hit",
+          "action": "banana-jo-anti-air",
+          "source": 0,
+          "damage": 33
+        },
+        {
+          "tick": 40,
+          "kind": "swing",
+          "action": "banana-jo-anti-air",
+          "source": 0
+        },
+        {
+          "tick": 40,
+          "kind": "hit",
+          "action": "banana-jo-anti-air",
+          "source": 0,
+          "damage": 40
+        }
+      ],
+      "frameExport": {
+        "id": "banana.jo-anti-air",
+        "frames": 192,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3.2,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 24,
+            "kind": "swing",
+            "action": "banana-jo-anti-air",
+            "source": 0
+          },
+          {
+            "tick": 24,
+            "kind": "hit",
+            "action": "banana-jo-anti-air",
+            "source": 0,
+            "damage": 34
+          },
+          {
+            "tick": 32,
+            "kind": "swing",
+            "action": "banana-jo-anti-air",
+            "source": 0
+          },
+          {
+            "tick": 32,
+            "kind": "hit",
+            "action": "banana-jo-anti-air",
+            "source": 0,
+            "damage": 33
+          },
+          {
+            "tick": 40,
+            "kind": "swing",
+            "action": "banana-jo-anti-air",
+            "source": 0
+          },
+          {
+            "tick": 40,
+            "kind": "hit",
+            "action": "banana-jo-anti-air",
+            "source": 0,
+            "damage": 40
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/18_白金·空压连殴.mp4",
+      "bytes": 7604665,
+      "sha256": "5ebbe09ab899e27b03a6c4c61382927c236004666caec6785cdab04a2cbf04e4"
+    },
+    {
+      "id": "banana.jo-kq-bomb",
+      "frames": 574,
+      "wallSeconds": 3.2061999999880793,
+      "fps": 179.028132992993,
+      "p95Ms": 5.899999999994179,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 192,
+      "events": [
+        {
+          "tick": 17,
+          "kind": "swing",
+          "action": "banana-kq-bomb",
+          "source": 0
+        },
+        {
+          "tick": 30,
+          "kind": "kq-plant",
+          "action": "banana-kq-bomb",
+          "source": 0
+        },
+        {
+          "tick": 30,
+          "kind": "hit",
+          "action": "banana-kq-bomb",
+          "source": 0,
+          "damage": 25
+        }
+      ],
+      "frameExport": {
+        "id": "banana.jo-kq-bomb",
+        "frames": 192,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3.2,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 17,
+            "kind": "swing",
+            "action": "banana-kq-bomb",
+            "source": 0
+          },
+          {
+            "tick": 30,
+            "kind": "kq-plant",
+            "action": "banana-kq-bomb",
+            "source": 0
+          },
+          {
+            "tick": 30,
+            "kind": "hit",
+            "action": "banana-kq-bomb",
+            "source": 0,
+            "damage": 25
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/19_第一炸弹·炸弹硬币.mp4",
+      "bytes": 4433894,
+      "sha256": "d47754c4efb98e0d7853f66b8963505246ec69d354de9de24cad357105a9d5cb"
+    },
+    {
+      "id": "banana.jo-kq-detonate",
+      "frames": 684,
+      "wallSeconds": 3.804,
+      "fps": 179.81072555205049,
+      "p95Ms": 5.900000000008731,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 228,
+      "events": [
+        {
+          "tick": 17,
+          "kind": "swing",
+          "action": "banana-kq-bomb",
+          "source": 0
+        },
+        {
+          "tick": 30,
+          "kind": "kq-plant",
+          "action": "banana-kq-bomb",
+          "source": 0
+        },
+        {
+          "tick": 30,
+          "kind": "hit",
+          "action": "banana-kq-bomb",
+          "source": 0,
+          "damage": 25
+        },
+        {
+          "tick": 60,
+          "kind": "swing",
+          "action": "banana-kq-detonate",
+          "source": 0
+        },
+        {
+          "tick": 60,
+          "kind": "kq-detonate",
+          "action": "banana-kq-detonate",
+          "source": 0
+        },
+        {
+          "tick": 60,
+          "kind": "hit",
+          "action": "banana-kq-detonate",
+          "source": 0,
+          "damage": 115
+        }
+      ],
+      "frameExport": {
+        "id": "banana.jo-kq-detonate",
+        "frames": 228,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3.8,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 17,
+            "kind": "swing",
+            "action": "banana-kq-bomb",
+            "source": 0
+          },
+          {
+            "tick": 30,
+            "kind": "kq-plant",
+            "action": "banana-kq-bomb",
+            "source": 0
+          },
+          {
+            "tick": 30,
+            "kind": "hit",
+            "action": "banana-kq-bomb",
+            "source": 0,
+            "damage": 25
+          },
+          {
+            "tick": 60,
+            "kind": "swing",
+            "action": "banana-kq-detonate",
+            "source": 0
+          },
+          {
+            "tick": 60,
+            "kind": "kq-detonate",
+            "action": "banana-kq-detonate",
+            "source": 0
+          },
+          {
+            "tick": 60,
+            "kind": "hit",
+            "action": "banana-kq-detonate",
+            "source": 0,
+            "damage": 115
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/20_第一炸弹·起爆.mp4",
+      "bytes": 5393644,
+      "sha256": "d6efce49dc6bb661e4f473d0598849cbaecc7d028a9c3cb21446830351a82993"
+    },
+    {
+      "id": "banana.the-world",
+      "frames": 818,
+      "wallSeconds": 4.6063999999761585,
+      "fps": 177.5790204941459,
+      "p95Ms": 5.899999999994179,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 276,
+      "events": [
+        {
+          "tick": 12,
+          "kind": "time-stop-start",
+          "action": "banana-the-world",
+          "source": 0
+        },
+        {
+          "tick": 12,
+          "kind": "ultimate",
+          "action": "banana-the-world",
+          "source": 0
+        },
+        {
+          "tick": 156,
+          "kind": "time-stop-release",
+          "action": "banana-the-world",
+          "source": 0
+        },
+        {
+          "tick": 156,
+          "kind": "hit",
+          "action": "banana-the-world",
+          "source": 0,
+          "damage": 275
+        }
+      ],
+      "frameExport": {
+        "id": "banana.the-world",
+        "frames": 276,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 4.6,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 12,
+            "kind": "time-stop-start",
+            "action": "banana-the-world",
+            "source": 0
+          },
+          {
+            "tick": 12,
+            "kind": "ultimate",
+            "action": "banana-the-world",
+            "source": 0
+          },
+          {
+            "tick": 156,
+            "kind": "time-stop-release",
+            "action": "banana-the-world",
+            "source": 0
+          },
+          {
+            "tick": 156,
+            "kind": "hit",
+            "action": "banana-the-world",
+            "source": 0,
+            "damage": 275
+          }
+        ]
+      },
+      "video": "videos/香蕉猫/21_世界·时间停止.mp4",
+      "bytes": 11823094,
+      "sha256": "61322f3dbb22287e3856d701c076726ef42a5b60f370cf12a0b5f1777b12abf8"
+    },
+    {
+      "id": "gaga.combo",
+      "frames": 784,
+      "wallSeconds": 4.411399999976158,
+      "fps": 177.72135829991322,
+      "p95Ms": 5.899999999994179,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 264,
+      "events": [
+        {
+          "tick": 17,
+          "kind": "swing",
+          "action": "gaga-flipper-jab",
+          "source": 0
+        },
+        {
+          "tick": 17,
+          "kind": "hit",
+          "action": "gaga-flipper-jab",
+          "source": 0,
+          "damage": 36
+        },
+        {
+          "tick": 31,
+          "kind": "swing",
+          "action": "gaga-flipper-backhand",
+          "source": 0
+        },
+        {
+          "tick": 31,
+          "kind": "hit",
+          "action": "gaga-flipper-backhand",
+          "source": 0,
+          "damage": 37
+        },
+        {
+          "tick": 49,
+          "kind": "swing",
+          "action": "gaga-pole-sweep",
+          "source": 0
+        },
+        {
+          "tick": 51,
+          "kind": "hit",
+          "action": "gaga-pole-sweep",
+          "source": 0,
+          "damage": 42
+        },
+        {
+          "tick": 72,
+          "kind": "swing",
+          "action": "gaga-pole-backsweep",
+          "source": 0
+        },
+        {
+          "tick": 74,
+          "kind": "hit",
+          "action": "gaga-pole-backsweep",
+          "source": 0,
+          "damage": 33
+        },
+        {
+          "tick": 95,
+          "kind": "swing",
+          "action": "gaga-pole-launch",
+          "source": 0
+        },
+        {
+          "tick": 99,
+          "kind": "hit",
+          "action": "gaga-pole-launch",
+          "source": 0,
+          "damage": 77
+        }
+      ],
+      "frameExport": {
+        "id": "gaga.combo",
+        "frames": 264,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 4.4,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 17,
+            "kind": "swing",
+            "action": "gaga-flipper-jab",
+            "source": 0
+          },
+          {
+            "tick": 17,
+            "kind": "hit",
+            "action": "gaga-flipper-jab",
+            "source": 0,
+            "damage": 36
+          },
+          {
+            "tick": 31,
+            "kind": "swing",
+            "action": "gaga-flipper-backhand",
+            "source": 0
+          },
+          {
+            "tick": 31,
+            "kind": "hit",
+            "action": "gaga-flipper-backhand",
+            "source": 0,
+            "damage": 37
+          },
+          {
+            "tick": 49,
+            "kind": "swing",
+            "action": "gaga-pole-sweep",
+            "source": 0
+          },
+          {
+            "tick": 51,
+            "kind": "hit",
+            "action": "gaga-pole-sweep",
+            "source": 0,
+            "damage": 42
+          },
+          {
+            "tick": 72,
+            "kind": "swing",
+            "action": "gaga-pole-backsweep",
+            "source": 0
+          },
+          {
+            "tick": 74,
+            "kind": "hit",
+            "action": "gaga-pole-backsweep",
+            "source": 0,
+            "damage": 33
+          },
+          {
+            "tick": 95,
+            "kind": "swing",
+            "action": "gaga-pole-launch",
+            "source": 0
+          },
+          {
+            "tick": 99,
+            "kind": "hit",
+            "action": "gaga-pole-launch",
+            "source": 0,
+            "damage": 77
+          }
+        ]
+      },
+      "video": "videos/咕咕嘎嘎/01_五连电线杆.mp4",
+      "bytes": 3667048,
+      "sha256": "bc8d66f20f0f0cbbad5363e9869bd153c7fa6bec036e418d73e11cf97e0b53de"
+    },
+    {
+      "id": "gaga.lift",
+      "frames": 504,
+      "wallSeconds": 2.8035999999940397,
+      "fps": 179.76886859789965,
+      "p95Ms": 5.899999999994179,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 168,
+      "events": [
+        {
+          "tick": 28,
+          "kind": "swing",
+          "action": "gaga-flipper-lift",
+          "source": 0
+        },
+        {
+          "tick": 28,
+          "kind": "hit",
+          "action": "gaga-flipper-lift",
+          "source": 0,
+          "damage": 95
+        }
+      ],
+      "frameExport": {
+        "id": "gaga.lift",
+        "frames": 168,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 2.8,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 28,
+            "kind": "swing",
+            "action": "gaga-flipper-lift",
+            "source": 0
+          },
+          {
+            "tick": 28,
+            "kind": "hit",
+            "action": "gaga-flipper-lift",
+            "source": 0,
+            "damage": 95
+          }
+        ]
+      },
+      "video": "videos/咕咕嘎嘎/02_冲锋挑击.mp4",
+      "bytes": 1620095,
+      "sha256": "5235d094be342de462ff376a0f3f5dbfecf545c0ac0bd91a18398ac441208483"
+    },
+    {
+      "id": "gaga.slide",
+      "frames": 536,
+      "wallSeconds": 3.0059000000059606,
+      "fps": 178.31597857511466,
+      "p95Ms": 5.899999999994179,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 180,
+      "events": [
+        {
+          "tick": 25,
+          "kind": "swing",
+          "action": "gaga-belly-slide",
+          "source": 0
+        },
+        {
+          "tick": 25,
+          "kind": "break",
+          "source": 0
+        },
+        {
+          "tick": 25,
+          "kind": "hit",
+          "action": "gaga-belly-slide",
+          "source": 0,
+          "damage": 105
+        }
+      ],
+      "frameExport": {
+        "id": "gaga.slide",
+        "frames": 180,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 25,
+            "kind": "swing",
+            "action": "gaga-belly-slide",
+            "source": 0
+          },
+          {
+            "tick": 25,
+            "kind": "break",
+            "source": 0
+          },
+          {
+            "tick": 25,
+            "kind": "hit",
+            "action": "gaga-belly-slide",
+            "source": 0,
+            "damage": 105
+          }
+        ]
+      },
+      "video": "videos/咕咕嘎嘎/03_破防滑铲.mp4",
+      "bytes": 1888993,
+      "sha256": "796d1c1f8110f7a869a5d52f41b44a0b89a6334ff1f96c469529996768d3a6a4"
+    },
+    {
+      "id": "gaga.air",
+      "frames": 504,
+      "wallSeconds": 2.8031999999880792,
+      "fps": 179.79452054870978,
+      "p95Ms": 5.899999999994179,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 168,
+      "events": [
+        {
+          "tick": 30,
+          "kind": "swing",
+          "action": "gaga-air-flipper",
+          "source": 0
+        },
+        {
+          "tick": 30,
+          "kind": "hit",
+          "action": "gaga-air-flipper",
+          "source": 0,
+          "damage": 43
+        }
+      ],
+      "frameExport": {
+        "id": "gaga.air",
+        "frames": 168,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 2.8,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 30,
+            "kind": "swing",
+            "action": "gaga-air-flipper",
+            "source": 0
+          },
+          {
+            "tick": 30,
+            "kind": "hit",
+            "action": "gaga-air-flipper",
+            "source": 0,
+            "damage": 43
+          }
+        ]
+      },
+      "video": "videos/咕咕嘎嘎/04_空中鳍击.mp4",
+      "bytes": 1942907,
+      "sha256": "a7129b74fe2c7a4ec90ecc33d4411459c1d4a643daed061eb0f2ae18cfb074f7"
+    },
+    {
+      "id": "gaga.sword-slash",
+      "frames": 537,
+      "wallSeconds": 3.0060999999940394,
+      "fps": 178.6367718974967,
+      "p95Ms": 5.899999999994179,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 180,
+      "events": [
+        {
+          "tick": 19,
+          "kind": "swing",
+          "action": "gaga-sword-slash",
+          "source": 0
+        },
+        {
+          "tick": 22,
+          "kind": "crystal-plant",
+          "action": "gaga-sword-slash",
+          "source": 0
+        },
+        {
+          "tick": 22,
+          "kind": "hit",
+          "action": "gaga-sword-slash",
+          "source": 0,
+          "damage": 58
+        }
+      ],
+      "frameExport": {
+        "id": "gaga.sword-slash",
+        "frames": 180,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 19,
+            "kind": "swing",
+            "action": "gaga-sword-slash",
+            "source": 0
+          },
+          {
+            "tick": 22,
+            "kind": "crystal-plant",
+            "action": "gaga-sword-slash",
+            "source": 0
+          },
+          {
+            "tick": 22,
+            "kind": "hit",
+            "action": "gaga-sword-slash",
+            "source": 0,
+            "damage": 58
+          }
+        ]
+      },
+      "video": "videos/咕咕嘎嘎/05_宏愿·源石剑波.mp4",
+      "bytes": 2026750,
+      "sha256": "b50db478c8298253799aa144275112a6e3fc26ec3a5fff4bb54ce0e39083cfbe"
+    },
+    {
+      "id": "gaga.sword-rise",
+      "frames": 721,
+      "wallSeconds": 4.012200000017882,
+      "fps": 179.70190917620923,
+      "p95Ms": 5.899999999994179,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 240,
+      "events": [
+        {
+          "tick": 19,
+          "kind": "swing",
+          "action": "gaga-sword-slash",
+          "source": 0
+        },
+        {
+          "tick": 22,
+          "kind": "crystal-plant",
+          "action": "gaga-sword-slash",
+          "source": 0
+        },
+        {
+          "tick": 22,
+          "kind": "hit",
+          "action": "gaga-sword-slash",
+          "source": 0,
+          "damage": 58
+        },
+        {
+          "tick": 58,
+          "kind": "swing",
+          "action": "gaga-sword-rise",
+          "source": 0
+        },
+        {
+          "tick": 58,
+          "kind": "crystal-shatter",
+          "action": "gaga-sword-rise",
+          "source": 0
+        },
+        {
+          "tick": 58,
+          "kind": "hit",
+          "action": "gaga-sword-rise",
+          "source": 0,
+          "damage": 82
+        },
+        {
+          "tick": 58,
+          "kind": "hit",
+          "action": "gaga-sword-rise",
+          "source": 0,
+          "damage": 117
+        }
+      ],
+      "frameExport": {
+        "id": "gaga.sword-rise",
+        "frames": 240,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 4,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 19,
+            "kind": "swing",
+            "action": "gaga-sword-slash",
+            "source": 0
+          },
+          {
+            "tick": 22,
+            "kind": "crystal-plant",
+            "action": "gaga-sword-slash",
+            "source": 0
+          },
+          {
+            "tick": 22,
+            "kind": "hit",
+            "action": "gaga-sword-slash",
+            "source": 0,
+            "damage": 58
+          },
+          {
+            "tick": 58,
+            "kind": "swing",
+            "action": "gaga-sword-rise",
+            "source": 0
+          },
+          {
+            "tick": 58,
+            "kind": "crystal-shatter",
+            "action": "gaga-sword-rise",
+            "source": 0
+          },
+          {
+            "tick": 58,
+            "kind": "hit",
+            "action": "gaga-sword-rise",
+            "source": 0,
+            "damage": 82
+          },
+          {
+            "tick": 58,
+            "kind": "hit",
+            "action": "gaga-sword-rise",
+            "source": 0,
+            "damage": 117
+          }
+        ]
+      },
+      "video": "videos/咕咕嘎嘎/06_宏愿·敕令碎晶.mp4",
+      "bytes": 2791892,
+      "sha256": "e76f69c096fd969ea2a15c96ffb434a2b90299cbe94a65fe39a727463d4aea83"
+    },
+    {
+      "id": "gaga.ground-throw",
+      "frames": 538,
+      "wallSeconds": 3.005800000011921,
+      "fps": 178.98729123623204,
+      "p95Ms": 5.899999999994179,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 180,
+      "events": [
+        {
+          "tick": 25,
+          "kind": "swing",
+          "action": "gaga-ground-pole-throw",
+          "source": 0
+        },
+        {
+          "tick": 32,
+          "kind": "hit",
+          "action": "gaga-ground-pole-throw",
+          "source": 0,
+          "damage": 74
+        }
+      ],
+      "frameExport": {
+        "id": "gaga.ground-throw",
+        "frames": 180,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 25,
+            "kind": "swing",
+            "action": "gaga-ground-pole-throw",
+            "source": 0
+          },
+          {
+            "tick": 32,
+            "kind": "hit",
+            "action": "gaga-ground-pole-throw",
+            "source": 0,
+            "damage": 74
+          }
+        ]
+      },
+      "video": "videos/咕咕嘎嘎/07_投掷电线杆.mp4",
+      "bytes": 1837118,
+      "sha256": "d526a706971c1bb9b724e9a431585c7e74b5800e84be7174e1a88f18a34f4285"
+    },
+    {
+      "id": "gaga.air-throw",
+      "frames": 541,
+      "wallSeconds": 3.011799999982119,
+      "fps": 179.62680124948932,
+      "p95Ms": 5.80000000000291,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 180,
+      "events": [
+        {
+          "tick": 28,
+          "kind": "swing",
+          "action": "gaga-air-pole-throw",
+          "source": 0
+        },
+        {
+          "tick": 28,
+          "kind": "hit",
+          "action": "gaga-air-pole-throw",
+          "source": 0,
+          "damage": 110
+        }
+      ],
+      "frameExport": {
+        "id": "gaga.air-throw",
+        "frames": 180,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 28,
+            "kind": "swing",
+            "action": "gaga-air-pole-throw",
+            "source": 0
+          },
+          {
+            "tick": 28,
+            "kind": "hit",
+            "action": "gaga-air-pole-throw",
+            "source": 0,
+            "damage": 110
+          }
+        ]
+      },
+      "video": "videos/咕咕嘎嘎/08_空投电线杆.mp4",
+      "bytes": 2212333,
+      "sha256": "48218b6650d395a47fd901f94ebf58f5b68a0c26422cd83dc4377b1a55ff78db"
+    },
+    {
+      "id": "gaga.air-dive",
+      "frames": 541,
+      "wallSeconds": 3.0122000000178812,
+      "fps": 179.60294801035405,
+      "p95Ms": 5.80000000000291,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 180,
+      "events": [
+        {
+          "tick": 23,
+          "kind": "swing",
+          "action": "gaga-air-sword-dive",
+          "source": 0
+        },
+        {
+          "tick": 23,
+          "kind": "hit",
+          "action": "gaga-air-sword-dive",
+          "source": 0,
+          "damage": 94
+        }
+      ],
+      "frameExport": {
+        "id": "gaga.air-dive",
+        "frames": 180,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 23,
+            "kind": "swing",
+            "action": "gaga-air-sword-dive",
+            "source": 0
+          },
+          {
+            "tick": 23,
+            "kind": "hit",
+            "action": "gaga-air-sword-dive",
+            "source": 0,
+            "damage": 94
+          }
+        ]
+      },
+      "video": "videos/咕咕嘎嘎/09_宏愿·断空俯冲.mp4",
+      "bytes": 1473738,
+      "sha256": "6164c644bbfd8efb15a30943d8954638162b93a7a20ae2caed5477ef9749f6b1"
+    },
+    {
+      "id": "gaga.turret",
+      "frames": 859,
+      "wallSeconds": 4.806300000011921,
+      "fps": 178.72375839998946,
+      "p95Ms": 5.899999999994179,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 288,
+      "events": [
+        {
+          "tick": 28,
+          "kind": "swing",
+          "action": "gaga-turret-deploy",
+          "source": 0
+        },
+        {
+          "tick": 43,
+          "kind": "turret-land",
+          "source": 0
+        },
+        {
+          "tick": 63,
+          "kind": "turret-ready",
+          "source": 0
+        },
+        {
+          "tick": 63,
+          "kind": "hit",
+          "action": "turret-build-wave",
+          "source": 0,
+          "damage": 45
+        },
+        {
+          "tick": 186,
+          "kind": "turret-fire",
+          "action": "gaga-turret-bolt",
+          "source": 0
+        },
+        {
+          "tick": 197,
+          "kind": "hit",
+          "action": "gaga-turret-bolt",
+          "source": 0,
+          "damage": 32
+        }
+      ],
+      "frameExport": {
+        "id": "gaga.turret",
+        "frames": 288,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 4.8,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 28,
+            "kind": "swing",
+            "action": "gaga-turret-deploy",
+            "source": 0
+          },
+          {
+            "tick": 43,
+            "kind": "turret-land",
+            "source": 0
+          },
+          {
+            "tick": 63,
+            "kind": "turret-ready",
+            "source": 0
+          },
+          {
+            "tick": 63,
+            "kind": "hit",
+            "action": "turret-build-wave",
+            "source": 0,
+            "damage": 45
+          },
+          {
+            "tick": 186,
+            "kind": "turret-fire",
+            "action": "gaga-turret-bolt",
+            "source": 0
+          },
+          {
+            "tick": 197,
+            "kind": "hit",
+            "action": "gaga-turret-bolt",
+            "source": 0,
+            "damage": 32
+          }
+        ]
+      },
+      "video": "videos/咕咕嘎嘎/10_部署双管炮塔.mp4",
+      "bytes": 2952470,
+      "sha256": "8986d38c27f7365e345a3775b0441b913e4e6cf167e9a3a48f92e0fba1ba4045"
+    },
+    {
+      "id": "gaga.howitzer",
+      "frames": 861,
+      "wallSeconds": 4.801,
+      "fps": 179.33763799208498,
+      "p95Ms": 5.899999999994179,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 288,
+      "events": [
+        {
+          "tick": 28,
+          "kind": "swing",
+          "action": "gaga-howitzer-deploy",
+          "source": 0
+        },
+        {
+          "tick": 39,
+          "kind": "hit",
+          "action": "gaga-howitzer-deploy",
+          "source": 0,
+          "damage": 55
+        },
+        {
+          "tick": 46,
+          "kind": "turret-land",
+          "source": 0
+        },
+        {
+          "tick": 66,
+          "kind": "turret-ready",
+          "source": 0
+        },
+        {
+          "tick": 66,
+          "kind": "hit",
+          "action": "turret-build-wave",
+          "source": 0,
+          "damage": 45
+        },
+        {
+          "tick": 189,
+          "kind": "turret-fire",
+          "action": "gaga-turret-grenade",
+          "source": 0
+        },
+        {
+          "tick": 226,
+          "kind": "hit",
+          "action": "gaga-turret-grenade",
+          "source": 0,
+          "damage": 90
+        }
+      ],
+      "frameExport": {
+        "id": "gaga.howitzer",
+        "frames": 288,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 4.8,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 28,
+            "kind": "swing",
+            "action": "gaga-howitzer-deploy",
+            "source": 0
+          },
+          {
+            "tick": 39,
+            "kind": "hit",
+            "action": "gaga-howitzer-deploy",
+            "source": 0,
+            "damage": 55
+          },
+          {
+            "tick": 46,
+            "kind": "turret-land",
+            "source": 0
+          },
+          {
+            "tick": 66,
+            "kind": "turret-ready",
+            "source": 0
+          },
+          {
+            "tick": 66,
+            "kind": "hit",
+            "action": "turret-build-wave",
+            "source": 0,
+            "damage": 45
+          },
+          {
+            "tick": 189,
+            "kind": "turret-fire",
+            "action": "gaga-turret-grenade",
+            "source": 0
+          },
+          {
+            "tick": 226,
+            "kind": "hit",
+            "action": "gaga-turret-grenade",
+            "source": 0,
+            "damage": 90
+          }
+        ]
+      },
+      "video": "videos/咕咕嘎嘎/11_空投榴弹炮.mp4",
+      "bytes": 4185209,
+      "sha256": "7267a08afe62d7f00bce664d36e7356fd304148aa5f1a1fe4837261fef06214b"
+    },
+    {
+      "id": "gaga.overclock",
+      "frames": 934,
+      "wallSeconds": 5.21259999999404,
+      "fps": 179.1812147490826,
+      "p95Ms": 5.80000000000291,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 312,
+      "events": [
+        {
+          "tick": 26,
+          "kind": "swing",
+          "action": "gaga-turret-deploy",
+          "source": 0
+        },
+        {
+          "tick": 41,
+          "kind": "turret-land",
+          "source": 0
+        },
+        {
+          "tick": 61,
+          "kind": "turret-ready",
+          "source": 0
+        },
+        {
+          "tick": 61,
+          "kind": "hit",
+          "action": "turret-build-wave",
+          "source": 0,
+          "damage": 45
+        },
+        {
+          "tick": 71,
+          "kind": "swing",
+          "action": "gaga-turret-overclock",
+          "source": 0
+        },
+        {
+          "tick": 71,
+          "kind": "pylon-plant",
+          "source": 0
+        },
+        {
+          "tick": 128,
+          "kind": "turret-fire",
+          "action": "gaga-turret-bolt",
+          "source": 0
+        },
+        {
+          "tick": 139,
+          "kind": "hit",
+          "action": "gaga-turret-bolt",
+          "source": 0,
+          "damage": 32
+        },
+        {
+          "tick": 190,
+          "kind": "turret-fire",
+          "action": "gaga-turret-bolt",
+          "source": 0
+        },
+        {
+          "tick": 202,
+          "kind": "hit",
+          "action": "gaga-turret-bolt",
+          "source": 0,
+          "damage": 32
+        },
+        {
+          "tick": 252,
+          "kind": "turret-fire",
+          "action": "gaga-turret-bolt",
+          "source": 0
+        },
+        {
+          "tick": 264,
+          "kind": "hit",
+          "action": "gaga-turret-bolt",
+          "source": 0,
+          "damage": 32
+        }
+      ],
+      "frameExport": {
+        "id": "gaga.overclock",
+        "frames": 312,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 5.2,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 26,
+            "kind": "swing",
+            "action": "gaga-turret-deploy",
+            "source": 0
+          },
+          {
+            "tick": 41,
+            "kind": "turret-land",
+            "source": 0
+          },
+          {
+            "tick": 61,
+            "kind": "turret-ready",
+            "source": 0
+          },
+          {
+            "tick": 61,
+            "kind": "hit",
+            "action": "turret-build-wave",
+            "source": 0,
+            "damage": 45
+          },
+          {
+            "tick": 71,
+            "kind": "swing",
+            "action": "gaga-turret-overclock",
+            "source": 0
+          },
+          {
+            "tick": 71,
+            "kind": "pylon-plant",
+            "source": 0
+          },
+          {
+            "tick": 128,
+            "kind": "turret-fire",
+            "action": "gaga-turret-bolt",
+            "source": 0
+          },
+          {
+            "tick": 139,
+            "kind": "hit",
+            "action": "gaga-turret-bolt",
+            "source": 0,
+            "damage": 32
+          },
+          {
+            "tick": 190,
+            "kind": "turret-fire",
+            "action": "gaga-turret-bolt",
+            "source": 0
+          },
+          {
+            "tick": 202,
+            "kind": "hit",
+            "action": "gaga-turret-bolt",
+            "source": 0,
+            "damage": 32
+          },
+          {
+            "tick": 252,
+            "kind": "turret-fire",
+            "action": "gaga-turret-bolt",
+            "source": 0
+          },
+          {
+            "tick": 264,
+            "kind": "hit",
+            "action": "gaga-turret-bolt",
+            "source": 0,
+            "damage": 32
+          }
+        ]
+      },
+      "video": "videos/咕咕嘎嘎/12_供电桩·增压力场.mp4",
+      "bytes": 6038130,
+      "sha256": "8963f7541859fe6b614d59231633d0f1f3f3afd77086618ded1922887373efc5"
+    },
+    {
+      "id": "gaga.xiranite-guard",
+      "frames": 648,
+      "wallSeconds": 3.6115999999940396,
+      "fps": 179.4218628865515,
+      "p95Ms": 5.7999999999883585,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 216,
+      "events": [
+        {
+          "tick": 34,
+          "kind": "swing",
+          "action": "gaga-xiranite-guard",
+          "source": 0
+        },
+        {
+          "tick": 40,
+          "kind": "swing",
+          "action": "banana-left-scratch",
+          "source": 1
+        },
+        {
+          "tick": 40,
+          "kind": "parry",
+          "source": 0
+        },
+        {
+          "tick": 43,
+          "kind": "swing",
+          "action": "gaga-xiranite-burst",
+          "source": 0
+        },
+        {
+          "tick": 43,
+          "kind": "xiranite-burst",
+          "action": "gaga-xiranite-burst",
+          "source": 0
+        },
+        {
+          "tick": 43,
+          "kind": "hit",
+          "action": "gaga-xiranite-burst",
+          "source": 0,
+          "damage": 118
+        }
+      ],
+      "frameExport": {
+        "id": "gaga.xiranite-guard",
+        "frames": 216,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3.6,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 34,
+            "kind": "swing",
+            "action": "gaga-xiranite-guard",
+            "source": 0
+          },
+          {
+            "tick": 40,
+            "kind": "swing",
+            "action": "banana-left-scratch",
+            "source": 1
+          },
+          {
+            "tick": 40,
+            "kind": "parry",
+            "source": 0
+          },
+          {
+            "tick": 43,
+            "kind": "swing",
+            "action": "gaga-xiranite-burst",
+            "source": 0
+          },
+          {
+            "tick": 43,
+            "kind": "xiranite-burst",
+            "action": "gaga-xiranite-burst",
+            "source": 0
+          },
+          {
+            "tick": 43,
+            "kind": "hit",
+            "action": "gaga-xiranite-burst",
+            "source": 0,
+            "damage": 118
+          }
+        ]
+      },
+      "video": "videos/咕咕嘎嘎/13_息壤防反.mp4",
+      "bytes": 2087073,
+      "sha256": "b102ab746d5ca42588d91f70175c0265ea9d1215be49eab6519349e3facb58b2"
+    },
+    {
+      "id": "gaga.ultimate",
+      "frames": 806,
+      "wallSeconds": 4.605699999988079,
+      "fps": 175.0005428061068,
+      "p95Ms": 5.800000000017462,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 276,
+      "events": [
+        {
+          "tick": 12,
+          "kind": "summon-start",
+          "action": "gaga-summon-dijiang",
+          "source": 0
+        },
+        {
+          "tick": 12,
+          "kind": "ultimate",
+          "action": "gaga-summon-dijiang",
+          "source": 0
+        },
+        {
+          "tick": 96,
+          "kind": "summon-impact",
+          "action": "gaga-summon-dijiang",
+          "source": 0
+        },
+        {
+          "tick": 96,
+          "kind": "hit",
+          "action": "gaga-summon-dijiang",
+          "source": 0,
+          "damage": 320
+        }
+      ],
+      "frameExport": {
+        "id": "gaga.ultimate",
+        "frames": 276,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 4.6,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 12,
+            "kind": "summon-start",
+            "action": "gaga-summon-dijiang",
+            "source": 0
+          },
+          {
+            "tick": 12,
+            "kind": "ultimate",
+            "action": "gaga-summon-dijiang",
+            "source": 0
+          },
+          {
+            "tick": 96,
+            "kind": "summon-impact",
+            "action": "gaga-summon-dijiang",
+            "source": 0
+          },
+          {
+            "tick": 96,
+            "kind": "hit",
+            "action": "gaga-summon-dijiang",
+            "source": 0,
+            "damage": 320
+          }
+        ]
+      },
+      "video": "videos/咕咕嘎嘎/14_帝江.mp4",
+      "bytes": 8070519,
+      "sha256": "db68525e02489fb03fc160757182027dc88d46ee5cccc6ea66a1f78624f3de26"
+    },
+    {
+      "id": "gaga.cannon",
+      "frames": 540,
+      "wallSeconds": 3.006399999976158,
+      "fps": 179.6168174575181,
+      "p95Ms": 5.800000000017462,
+      "width": 1280,
+      "height": 720,
+      "speed": 1,
+      "audio": true,
+      "simulationCalls": 180,
+      "events": [
+        {
+          "tick": 12,
+          "kind": "ultimate",
+          "action": "gaga-close-cannon",
+          "source": 0
+        },
+        {
+          "tick": 20,
+          "kind": "hit",
+          "action": "gaga-close-cannon",
+          "source": 0,
+          "damage": 116
+        }
+      ],
+      "frameExport": {
+        "id": "gaga.cannon",
+        "frames": 180,
+        "width": 1920,
+        "height": 1080,
+        "virtualWidth": 960,
+        "virtualHeight": 540,
+        "logicalFps": 60,
+        "seconds": 3,
+        "speed": 1,
+        "method": "逐帧PNG直出，H.264 高画质单次编码，复用原实机音轨",
+        "events": [
+          {
+            "tick": 12,
+            "kind": "ultimate",
+            "action": "gaga-close-cannon",
+            "source": 0
+          },
+          {
+            "tick": 20,
+            "kind": "hit",
+            "action": "gaga-close-cannon",
+            "source": 0,
+            "damage": 116
+          }
+        ]
+      },
+      "video": "videos/咕咕嘎嘎/15_近身炮击.mp4",
+      "bytes": 1637458,
+      "sha256": "8ef6890cf810c33447f8cb75a3cde6de327530d41ecdad5ed3e5244500d2a118"
+    }
+  ]
+}

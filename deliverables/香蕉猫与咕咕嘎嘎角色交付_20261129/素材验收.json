@@ -1,0 +1,299 @@
+{
+  "passed": true,
+  "characters": 2,
+  "clips": 36,
+  "posters": 36,
+  "totalVideoBytes": 141114340,
+  "allVideoAndAudioDecoded": true,
+  "sourceFrameExports": true,
+  "checks": [
+    {
+      "id": "banana.combo",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "banana.lift",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "banana.slide",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "banana.air",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "banana.pressure",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "banana.air-tear",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "banana.air-pressure",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "banana.uppercut",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "banana.burst",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "banana.cry",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "banana.wave",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "banana.jo-awaken",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "banana.jo-combo",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "banana.jo-lift",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "banana.jo-slide",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "banana.jo-air-dive",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "banana.jo-sheer-heart",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "banana.jo-anti-air",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "banana.jo-kq-bomb",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "banana.jo-kq-detonate",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "banana.the-world",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "gaga.combo",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "gaga.lift",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "gaga.slide",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "gaga.air",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "gaga.sword-slash",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "gaga.sword-rise",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "gaga.ground-throw",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "gaga.air-throw",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "gaga.air-dive",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "gaga.turret",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "gaga.howitzer",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "gaga.overclock",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "gaga.xiranite-guard",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "gaga.ultimate",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    },
+    {
+      "id": "gaga.cannon",
+      "decoded": true,
+      "width": 1920,
+      "height": 1080,
+      "logicalFps": 60,
+      "measuredFps": null
+    }
+  ]
+}
