@@ -126,7 +126,7 @@ export const gagaTurretActions: SignatureMove[] = [
   },
   {
     id: gagaActionIds.overclock, name: '供电桩 · 增压力场', slot: 'C', direction: 'up', posture: 'ground',
-    plantPylon: { radius: 400, duration: 360, offsetX: 60 },
+    plantPylon: { radius: 400, duration: 1080, offsetX: 60 },
     startup: 12, active: 4, recovery: 16,
     hitbox: { x: 16, y: -110, w: 82, h: 110 },
     damage: 45, hitstun: 18, blockstun: 10, guardCost: 11, push: 7, lift: 0,

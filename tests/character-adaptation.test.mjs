@@ -1134,6 +1134,22 @@ test('Gaga up+C plants a power pylon field that doubles friendly turret attack s
   assert.equal(expireEvents.filter(e => e.kind === 'turret-fire' && e.turretKind === 'bolt').length, 1);
 });
 
+test('Gaga power pylon lasts 18 seconds unless destroyed or replaced', () => {
+  const state = begin(gagaConfig);
+  state.fighters[1].x = gagaConfig.arena.right;
+  step(state, [input(['C'], 0, -1), NEUTRAL], gagaConfig);
+  stepFor(state, 14, [NEUTRAL, NEUTRAL], gagaConfig);
+  const pylon = state.powerPylons[0];
+  assert.ok(pylon);
+  assert.ok(pylon.remaining > 1060 && pylon.remaining <= 1080);
+  stepFor(state, pylon.remaining - 1, [NEUTRAL, NEUTRAL], gagaConfig);
+  assert.equal(state.powerPylons[0], pylon);
+  assert.equal(pylon.remaining, 1);
+  const events = step(state, [NEUTRAL, NEUTRAL], gagaConfig);
+  assert.equal(state.powerPylons[0], null);
+  assert.ok(events.some(event => event.kind === 'pylon-expire'));
+});
+
 test('Gaga selects down+U ground sword wave, U air throw and J air strike at 0 energy', () => {
   for (const [key, air, x, actionId] of [
     ['B', false, 0, gagaActionIds.swordSlash], ['B', true, 0, gagaActionIds.airThrow],

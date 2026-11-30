@@ -20,7 +20,7 @@ test('whale restores equal tail damage, two-block break and 1.2-second rice root
 });
 
 test('gaga retains turret and counter identity with bounded field and slide damage', () => {
-  assert.deepEqual(action(gaga, gagaActionIds.overclock).plantPylon, { radius: 400, duration: 360, offsetX: 60 });
+  assert.deepEqual(action(gaga, gagaActionIds.overclock).plantPylon, { radius: 400, duration: 1080, offsetX: 60 });
   assert.equal(action(gaga, gagaActionIds.slide).damage, 105);
   assert.equal(action(gaga, gagaActionIds.slide).guardBreaker, true);
   assert.equal(action(gaga, gagaActionIds.xiraniteGuard).counterTo, gagaActionIds.xiraniteBurst);
