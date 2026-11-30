@@ -121,6 +121,7 @@ test('Banana wave costs tears, has a 60-frame cooldown and is exclusive to norma
   const wave = banana.fighter.actions.find(action => action.id === bananaActionIds.wave);
   assert.equal(wave.damage, 140);
   assert.equal(wave.projectile.vx, 22);
+  assert.equal(wave.projectile.life, 60);
   assert.equal(wave.tearCost, 24);
   assert.equal(wave.cutIn, undefined);
   assert.equal(LEGACY_BANANA_SKILLS.wave1StockUlt.damage, 190);
@@ -154,6 +155,14 @@ test('Banana wave costs tears, has a 60-frame cooldown and is exclusive to norma
   state.fighters[0].tearUnits = 23 * TEAR_UNITS_PER_POINT;
   assert.ok(step(state, [press('C', -1), NEUTRAL], config).some(event => event.kind === 'tears-short'));
   assert.equal(state.fighters[0].bananaWaveCooldownUntil, undefined);
+});
+
+test('normal Banana water wall can hit beyond its former travel distance', () => {
+  const { state, config } = makeMatch([banana.fighter, testFighter], 1200);
+  state.fighters[0].tearUnits = 100 * TEAR_UNITS_PER_POINT;
+  step(state, [press('C', -1), NEUTRAL], config);
+  const events = advance(state, config, 85);
+  assert.ok(events.some(event => event.kind === 'hit' && event.actionId === bananaActionIds.wave));
 });
 
 test('cry can transition to W+I without buffering repeated neutral I', () => {

@@ -969,7 +969,7 @@ export class Renderer {
       if (boostPylon) drawTurretSpeedBoost(ctx, boostPylon, turret, state.frame);
       if (turret.age >= turretBuildTicks) {
         const y = turret.y - (turret.kind === 'bolt' ? 142 : 136);
-        drawObjectHealthBar(ctx, turret.x, y, turret.hp, turret.maxHp ?? 90, seatColors[turret.owner], 44);
+        drawObjectHealthBar(ctx, turret.x, y, turret.hp, turret.maxHp ?? 2, seatColors[turret.owner], 44);
       }
     }
     drawWhaleEntities(ctx, state, config, 'back', reducedMotion ? 0 : presentationFraction);

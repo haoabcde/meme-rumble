@@ -1475,7 +1475,7 @@ test('Gaga spends half a stock and the box rises, falls, hits only once and buil
   assert.equal(land.length, 1);
   assert.equal(land[0].y, settings.arena.floor);
   assert.equal(state.turrets.bolt.x, land[0].x);
-  assert.equal(state.turrets.bolt.hp, 90);
+  assert.equal(state.turrets.bolt.hp, 2);
   assert.equal(state.projectiles.length, 0);
 });
 
@@ -1512,18 +1512,41 @@ test('a landed box replaces the old tower, builds in 20 ticks and fires a fixed 
   assert.equal(state.turrets.bolt, null);
 });
 
-test('two distinct enemy attacks destroy a turret by HP, with no duplicate hits on active frames', () => {
+test('two distinct enemy attacks destroy either turret, with no duplicate hits on active frames', () => {
+ for (const kind of ['bolt', 'howitzer']) {
   const state = begin(gagaConfig);
   const [owner, enemy] = state.fighters;
   [owner.x, enemy.x] = [650, 900];
-  state.turrets.bolt = { kind: 'bolt', owner: 0, x: 840, y: gagaConfig.arena.floor, facing: 1, age: 20, hp: 150, maxHp: 150 };
+  state.turrets[kind] = { kind, owner: 0, x: 840, y: gagaConfig.arena.floor, facing: 1, age: 20, hp: 2, maxHp: 2 };
   step(state, [NEUTRAL, input(['A'])], gagaConfig);
   stepFor(state, 24, [NEUTRAL, NEUTRAL], gagaConfig);
-  assert.equal(state.turrets.bolt.hp, 60);
+  assert.equal(state.turrets[kind].hp, 1);
   step(state, [NEUTRAL, input(['A'])], gagaConfig);
   const events = stepFor(state, 12, [NEUTRAL, NEUTRAL], gagaConfig);
   assert.equal(events.filter(event => event.kind === 'turret-burst').length, 1);
-  assert.equal(state.turrets.bolt, null);
+  assert.equal(state.turrets[kind], null);
+ }
+});
+
+test('two distinct hit groups in a multi-hit move destroy either turret', () => {
+  const box = { x: -100, y: -160, w: 200, h: 160 };
+  const move = { ...testFighter.actions[0], id: 'two-hit-turret', startup: 0, active: 6,
+    hitbox: box, hitTimeline: [{ from: 0, to: 3, group: 'first', boxes: [box] },
+      { from: 3, to: 6, group: 'second', boxes: [box] }], damage: 1, advance: 0 };
+  for (const kind of ['bolt', 'howitzer']) {
+    const settings = { ...gagaConfig, fighters: [{ ...testFighter, actions: [move] }, gaga] };
+    const state = begin(settings);
+    state.fighters[0].x = 700; state.fighters[1].x = 1400;
+    state.turrets[kind] = { kind, owner: 1, x: 710, y: settings.arena.floor, facing: -1, age: 20, hp: 2, maxHp: 2 };
+    state.fighters[0].attack = { id: move.id, frame: 0, connected: false, landed: false };
+    step(state, [NEUTRAL, NEUTRAL], settings);
+    assert.equal(state.turrets[kind].hp, 1);
+    step(state, [NEUTRAL, NEUTRAL], settings);
+    assert.equal(state.turrets[kind].hp, 1, 'same hit does not count every frame');
+    const events = step(state, [NEUTRAL, NEUTRAL], settings);
+    assert.equal(state.turrets[kind], null);
+    assert.equal(events.filter(event => event.kind === 'turret-burst').length, 1);
+  }
 });
 
 test('air I drops through platforms, keeps the opponent howitzer and costs half a stock', () => {
@@ -1609,7 +1632,14 @@ test('normal turret bullets hit standing and airborne fighters without forcing k
     const turret = { kind: 'bolt', owner: source, x: target.x + (source === 0 ? -100 : 100),
       y: settings.arena.floor, facing: source === 0 ? 1 : -1, age: 140, hp: 90 };
     fireTurretShot(state, settings, turret, []);
-    const events = stepFor(state, 55, [NEUTRAL, NEUTRAL], settings);
+    const events = [];
+    for (let tick = 0; tick < 55; tick++) {
+      const frame = step(state, [NEUTRAL, NEUTRAL], settings);
+      events.push(...frame);
+      if (frame.some(event => event.kind === 'hit' && event.actionId === gagaActionIds.turretBolt)) {
+        assert.equal(Math.abs(target.push), 2);
+      }
+    }
     assert.ok(events.some(event => event.kind === 'hit' && event.actionId === gagaActionIds.turretBolt));
     assert.ok(!events.some(event => event.kind === 'knockdown' && event.source === 1 - source));
     assert.equal(target.recovery, null);

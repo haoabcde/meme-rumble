@@ -113,7 +113,7 @@ export const gagaTurretActions: SignatureMove[] = [
     startup: 0, active: 1, recovery: 0,
     hitbox: { x: 0, y: 0, w: 0, h: 0 }, hitTimeline: [],
     projectile: { kind: 'bolt', x: 26, y: -112, vx: 19, vy: 0, gravity: 0, reach: 0, radius: 6 },
-    damage: 32, hitstun: 12, blockstun: 7, guardCost: 8, push: 5, lift: 0,
+    damage: 32, hitstun: 12, blockstun: 7, guardCost: 8, push: 2, lift: 0,
     stop: 2, advance: 0, impact: 'light', pose: 'strike'
   },
   {

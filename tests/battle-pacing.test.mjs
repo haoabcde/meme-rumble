@@ -97,7 +97,7 @@ test('browser prediction and authoritative room share battle pacing and the buil
   assert.equal(version.trim(), onlineBuild);
 });
 
-test('box, swept projectile and blast damage scale durability loss for towers, pylons and destructible projectiles', () => {
+test('turret takes one hit while pylons and projectiles retain damage-scaled durability', () => {
   function durability(path, multiplier) {
     const { fighter: whale } = roster.find(entry => entry.fighter.id === 'whale');
     const { fighter: banana } = roster.find(entry => entry.fighter.id === 'banana');
@@ -111,7 +111,7 @@ test('box, swept projectile and blast damage scale durability loss for towers, p
     state.phase = 'fight';
     const floor = config.arena.floor;
     const common = { owner: 1, x: 675, y: floor, hp: 150, maxHp: 150, age: 1, facing: -1 };
-    const tower = { ...common, kind: 'bolt' };
+    const tower = { ...common, kind: 'bolt', hp: 2, maxHp: 2 };
     const pylon = { ...common, radius: 50, remaining: 300 };
     const orb = { ...common, x: 675, y: floor - 50, id: 1, source: 1, vx: 0, vy: 0, connected: false,
       actionId: banana.actions.find(action => action.projectile?.kind === 'kq-orb').id };
@@ -123,12 +123,12 @@ test('box, swept projectile and blast damage scale durability loss for towers, p
       x: path === 'blast' ? 675 : 600, y: floor - (path === 'blast' ? 18 : 50),
       vx: path === 'blast' ? 0 : 110, vy: path === 'blast' ? 20 : 0 });
     step(state, [NEUTRAL, NEUTRAL], config);
-    return [tower, pylon, orb].map(target => 150 - target.hp);
+    return [2 - tower.hp, 150 - pylon.hp, 150 - orb.hp];
   }
   for (const path of ['box', 'sweep', 'blast']) {
-    assert.deepEqual(durability(path, 1), [45, 45, 45], path);
-    assert.deepEqual(durability(path, .5), [22.5, 22.5, 22.5], path);
-    assert.deepEqual(durability(path, .25), [11.25, 11.25, 11.25], path);
+    assert.deepEqual(durability(path, 1), [1, 45, 45], path);
+    assert.deepEqual(durability(path, .5), [1, 22.5, 22.5], path);
+    assert.deepEqual(durability(path, .25), [1, 11.25, 11.25], path);
     assert.deepEqual(durability(path, 0), [0, 0, 0], path);
   }
 });

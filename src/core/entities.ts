@@ -43,6 +43,7 @@ export interface EntityState {
   firstContactAge?: number;
   lastContactAge?: number;
   hitTurrets?: import('./types.js').TurretKind[];
+  hitTurretGroups?: string[];
   hitPylon?: boolean;
   hitProjectiles?: number[];
   hitEntities?: number[];

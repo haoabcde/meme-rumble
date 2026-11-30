@@ -4,7 +4,8 @@ import { isAttack, type CombatEvent, type MatchConfig, type MatchState, type Pow
 export const turretBuildTicks = 20;
 const buildWaveRadius = 112;
 const turretKeyframes = [0, 3, 7, 11, 16, turretBuildTicks];
-export const turretHealth = 90;
+/** A deployed turret survives exactly one damaging contact. */
+export const turretHealth = 2;
 export const pylonHealth = 110;
 const turretIntervalSeconds = 2;
 const turretLifetimeSeconds = 30;
@@ -98,9 +99,10 @@ export function deployTurret(state: MatchState, kind: TurretKind, source: 0 | 1,
 }
 
 export function damageTurret(state: MatchState, turret: Turret, events: CombatEvent[], amount = 45) {
+  if (amount <= 0) return;
   const slot = turretSlots.find(key => state.turrets[key] === turret);
   if (!slot) return;
-  turret.hp = Math.max(0, turret.hp - amount);
+  turret.hp = Math.max(0, turret.hp - 1);
   if (turret.hp === 0) clearTurret(state, slot, events);
 }
 

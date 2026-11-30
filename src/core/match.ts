@@ -53,6 +53,7 @@ function projectileKindFor(config: MatchConfig, projectile: Projectile) {
 
 interface DestructibleTracker {
   hitTurrets?: TurretKind[];
+  hitTurretGroups?: string[];
   hitPylon?: boolean;
   hitProjectiles?: number[];
   hitEntities?: number[];
@@ -64,14 +65,16 @@ function attackDamage(amount: number, rules: Ruleset) {
 
 function damageDestructiblesInBoxes(
   state: MatchState, config: MatchConfig, source: 0 | 1, boxes: Box[], damage: number,
-  tracker: DestructibleTracker, events: CombatEvent[]
+  tracker: DestructibleTracker, events: CombatEvent[], group?: string
 ) {
   const dmg = attackDamage(Math.max(1, Math.round(damage)), config.rules);
   for (const turret of opposingTurrets(state, source)) {
-    if (tracker.hitTurrets?.includes(turret.kind)) continue;
+    const key = `${turret.kind}:${group ?? ''}`;
+    if (group === undefined ? tracker.hitTurrets?.includes(turret.kind) : tracker.hitTurretGroups?.includes(key)) continue;
     const box = turretBox(turret);
     if (!boxes.some(hit => overlap(hit, box))) continue;
-    (tracker.hitTurrets ??= []).push(turret.kind);
+    if (group === undefined) (tracker.hitTurrets ??= []).push(turret.kind);
+    else (tracker.hitTurretGroups ??= []).push(key);
     damageTurret(state, turret, events, dmg);
   }
   const pylon = opposingPylon(state, source);
@@ -1160,8 +1163,10 @@ function collectContacts(state: MatchState, config: MatchConfig, events: CombatE
     const ox = attack.standX ?? f.x;
     const oy = attack.standY ?? f.y;
     const ofacing = attack.standFacing ?? f.facing;
-    const activeBoxes = windows.flatMap(window => window.boxes.map(box => worldBox(box, ox, oy, ofacing)));
-    damageDestructiblesInBoxes(state, config, source, activeBoxes, action.damage, attack, events);
+    for (const window of windows) {
+      const boxes = window.boxes.map(box => worldBox(box, ox, oy, ofacing));
+      damageDestructiblesInBoxes(state, config, source, boxes, window.damage ?? action.damage, attack, events, window.group);
+    }
     if ((attack.connected && !attack.connectedGroups) || (protectedFromHit(state, config, target) &&
         !(action.guardBreaker && defender.dashActive && !defender.recovery))) return [];
     const hurtboxes = contactHurtboxes(state, config, target);
@@ -2170,9 +2175,12 @@ export function step(state: MatchState, inputs: Duo<InputFrame>, config: MatchCo
   }
   for (const entity of [...(state.entities ?? [])]) {
     if (entity.definition.damage <= 0 || entity.definition.behavior === 'rice' || entity.definition.behavior === 'frog-global') continue;
+    const poolWave = entity.definition.behavior === 'pool'
+      ? Math.floor((entity.age - WHALE_RULES.telegraph) / WHALE_RULES.hitGap) : undefined;
+    if (poolWave !== undefined && (poolWave < 0 || poolWave >= WHALE_RULES.ultimateHits)) continue;
     damageDestructiblesInBoxes(state, config, entity.owner,
       [worldBox(entity.definition.hitbox, entity.x, entity.y, entity.facing)],
-      entity.definition.damage, entity, events);
+      entity.definition.damage, entity, events, poolWave === undefined ? undefined : String(poolWave));
   }
   const beforeTurrets = events.length;
   stepPowerPylons(state, events);

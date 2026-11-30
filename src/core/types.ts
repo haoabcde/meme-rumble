@@ -315,6 +315,7 @@ export interface Attack {
   released?: boolean;
   sustainedFrames?: number;
   hitTurrets?: TurretKind[];
+  hitTurretGroups?: string[];
   hitPylon?: boolean;
   hitProjectiles?: number[];
   hitEntities?: number[];

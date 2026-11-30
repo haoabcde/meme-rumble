@@ -261,7 +261,7 @@ const wave: SignatureMove = {
   startup: 16, active: 1, recovery: 24,
   hitbox: { x: 0, y: 0, w: 0, h: 0 }, hitTimeline: [],
   projectile: { kind: 'wave', x: 105, y: -98, vx: 22, vy: 0, gravity: 0,
-    reach: 0, radius: 98, halfWidth: 104, life: 40 },
+    reach: 0, radius: 98, halfWidth: 104, life: 60 },
   damage: 140, hitstun: 34, blockstun: 18, guardCost: 42, push: 27, lift: 15, knockdown: true,
   stop: 6, advance: 0, pose: 'rise', swingOnActive: true, impact: 'heavy'
 };
