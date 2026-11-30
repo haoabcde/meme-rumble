@@ -1,3 +1,4 @@
+import { assetImage } from './image-loader.js';
 import { bananaWaveTitle } from '../content/fighters/banana.js';
 import type { CutIn } from '../core/types.js';
 import sprites from '../../assets/fighters/banana-wave-actions.webp';
@@ -8,14 +9,10 @@ import { easeIn, easeOut, easeOutBack, fadeSince, noise } from './cinematics.js'
 import { drawFocusLines, drawPoseFlash, drawSparkle } from './cutin-art.js';
 import { drawPixelEffect } from './pixelfx.js';
 
-const sheet = new Image();
-sheet.src = sprites;
-const portraits = new Image();
-portraits.src = expressions;
-const ukiyoe = new Image();
-ukiyoe.src = ukiyoeArt;
-const joCutIn = new Image();
-joCutIn.src = joCutInArt;
+const sheet = assetImage(sprites, 'banana');
+const portraits = assetImage(expressions, 'banana');
+const ukiyoe = assetImage(ukiyoeArt, 'banana');
+const joCutIn = assetImage(joCutInArt, 'banana');
 
 const tile = { w: 384, h: 352, x: 176, y: 334, scale: .5 };
 const hands = [[26, -40], [14, -11], [11, -43], [50, -85], [83, -63], [12, -20]] as const;

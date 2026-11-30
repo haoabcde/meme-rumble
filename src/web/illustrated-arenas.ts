@@ -18,19 +18,22 @@ import villageGround from '../../assets/arenas/ground-village-v1.webp';
 import mistGround from '../../assets/arenas/ground-mist-v1.webp';
 import type { ArenaDefinition } from '../core/types.js';
 import { paintTheatre } from './theatre-layout.js';
-import { decodeImage } from './image-loader.js';
+import { arenas, archivedCourt } from '../content/arenas.js';
+import { assetImage, decodeImage } from './image-loader.js';
+
+import { harborProps, stageKits } from './art.js';
+import { prepareFallbackArena } from './arena-ink.js';
 
 type Point = readonly [number, number];
 type Pin = { source: Point; world: Point };
 type Lip = readonly [platform: string, left: number, right: number, y: number];
 type ArtBand = { row: number; rise: number; lips?: readonly Lip[] };
 type Shaft = { id: string; left: number; right: number; inset: number };
-type Illustration = { bands: readonly ArtBand[]; shaft?: Shaft; image: HTMLImageElement; ready: Promise<void> };
+type Illustration = { bands: readonly ArtBand[]; shaft?: Shaft; image: HTMLImageElement };
 
 function illustration(source: string, bands: readonly ArtBand[], shaft?: Shaft): Illustration {
-  const image = new Image();
-  image.src = source;
-  return { bands, shaft, image, ready: image.decode().catch(() => {}) };
+  const image = assetImage(source);
+  return { bands, shaft, image };
 }
 
 // Pins mark the painted upper edges in source pixels. Their destinations are
@@ -74,8 +77,7 @@ const skies = new Map<string, HTMLImageElement>([
   ['spring-village', villageSky], ['mist-street', mistSky], ['layered-street', layeredSky],
   ['dorm-roof', dormSky], ['harbor', harborSky], ['star-station', stationSky]
 ].map(([id, src]) => {
-  const image = new Image();
-  image.src = src;
+  const image = assetImage(src);
   return [id, image];
 }));
 
@@ -83,7 +85,7 @@ const skies = new Map<string, HTMLImageElement>([
 const sceneCache = new Map<ArenaDefinition, HTMLCanvasElement>();
 const groundExtensions = new Map<string, { image: HTMLImageElement; patch?: HTMLCanvasElement }>(
   [['layered-street', layeredGround], ['spring-village', villageGround], ['mist-street', mistGround]].map(([id, src]) => {
-    const image = new Image(); image.src = src; return [id, { image }];
+    const image = assetImage(src); return [id, { image }];
   })
 );
 
@@ -106,13 +108,10 @@ function drawGroundExtension(ctx: CanvasRenderingContext2D, arena: ArenaDefiniti
   ctx.drawImage(extension.patch, 0, top, arena.width, arena.height - top);
 }
 const treeRepairs = new Map<string, { image: HTMLImageElement; bounds: readonly [number, number, number, number]; patch?: HTMLCanvasElement }>([
-  ['layered-street', { image: new Image(), bounds: [0, .40, .30, .185] }],
-  ['spring-village-left', { image: new Image(), bounds: [0, .39, .25, .20] }],
-  ['spring-village-right', { image: new Image(), bounds: [.85, .39, .15, .20] }]
+  ['layered-street', { image: assetImage(layeredTreeRepair), bounds: [0, .40, .30, .185] }],
+  ['spring-village-left', { image: assetImage(villageTreeRepair), bounds: [0, .39, .25, .20] }],
+  ['spring-village-right', { image: assetImage(villageTreeRepair), bounds: [.85, .39, .15, .20] }]
 ]);
-treeRepairs.get('layered-street')!.image.src = layeredTreeRepair;
-treeRepairs.get('spring-village-left')!.image.src = villageTreeRepair;
-treeRepairs.get('spring-village-right')!.image = treeRepairs.get('spring-village-left')!.image;
 
 function repairsFor(id: string) {
   return id === 'spring-village' ? [treeRepairs.get('spring-village-left')!, treeRepairs.get('spring-village-right')!]
@@ -149,16 +148,36 @@ function drawTreeRepair(ctx: CanvasRenderingContext2D, arena: ArenaDefinition) {
   }
 }
 
-export async function prepareArenaArt(id: string) {
-  const scene = scenes.get(id);
-  if (!scene) return;
-  scene.image.fetchPriority = 'high';
-  const sky = skies.get(id);
-  if (sky) sky.fetchPriority = 'high';
-  const trees = repairsFor(id).map(repair => repair.image);
-  const ground = groundExtensions.get(id)?.image;
-  await Promise.all([decodeImage(scene.image), ...(sky ? [decodeImage(sky)] : []), ...trees.map(decodeImage), ...(ground ? [decodeImage(ground)] : [])]);
+// Some demos reuse a stage ID with different platforms. Their fallback art must
+// follow the actual layout instead of the official stage registered under the ID.
+function illustrationFor(arena: ArenaDefinition) {
+  const scene = scenes.get(arena.id);
+  if (!scene || sceneCache.has(arena)) return scene;
+  const hasPlatform = (id: string) => arena.platforms.some(platform => platform.id === id);
+  if ((scene.shaft && !hasPlatform(scene.shaft.id)) ||
+      scene.bands.some(band => band.lips?.some(([id]) => !hasPlatform(id)))) return undefined;
+  return scene;
 }
+
+export async function prepareArenaArt(selection: string | ArenaDefinition) {
+  const arena = typeof selection === 'string'
+    ? arenas.find(arena => arena.id === selection) ?? (archivedCourt.id === selection ? archivedCourt : undefined)
+    : selection;
+  if (!arena) return;
+  const scene = illustrationFor(arena);
+  if (!scene) return prepareFallbackArena(arena);
+  const id = arena.id;
+  const images = new Set([scene.image, ...repairsFor(id).map(repair => repair.image)]);
+  const sky = skies.get(id);
+  const ground = groundExtensions.get(id)?.image;
+  if (sky) images.add(sky);
+  if (ground) images.add(ground);
+  for (const platform of arena.platforms) {
+    if (platform.travel) images.add(platform.travel.axis === 'y' ? stageKits.station : harborProps);
+  }
+  await Promise.all(Array.from(images, decodeImage));
+}
+
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 function makeRow(arena: ArenaDefinition, width: number, band: ArtBand, shaft?: Shaft): Pin[] {
@@ -368,7 +387,7 @@ function drawSkyExtension(ctx: CanvasRenderingContext2D, image: HTMLImageElement
 }
 
 export function drawIllustratedArena(ctx: CanvasRenderingContext2D, arena: ArenaDefinition) {
-  const art = scenes.get(arena.id);
+  const art = illustrationFor(arena);
   if (!art?.image.naturalWidth) return false;
   const sky = skies.get(arena.id);
   if (sky && !sky.naturalWidth) return false;
@@ -404,10 +423,6 @@ export function drawIllustratedArena(ctx: CanvasRenderingContext2D, arena: Arena
   }
   let scene = sceneCache.get(arena);
   if (!scene) {
-    // Demo arenas can reuse an id with a different set of platforms.
-    const hasPlatform = (id: string) => arena.platforms.some(p => p.id === id);
-    if ((art.shaft && !hasPlatform(art.shaft.id)) ||
-      art.bands.some(band => band.lips?.some(([id]) => !hasPlatform(id)))) return false;
     // Keep only the current stage. Release the previous backing store before
     // allocating another full-size canvas, limiting peak graphics memory.
     for (const old of sceneCache.values()) { old.width = 1; old.height = 1; }
@@ -421,7 +436,7 @@ export function drawIllustratedArena(ctx: CanvasRenderingContext2D, arena: Arena
 }
 
 export function drawIllustrationPreview(ctx: CanvasRenderingContext2D, arena: ArenaDefinition) {
-  const image = scenes.get(arena.id)?.image;
+  const image = illustrationFor(arena)?.image;
   if (!image?.naturalWidth) return false;
   const { width, height } = ctx.canvas;
   const scale = Math.min(width / image.naturalWidth, height / image.naturalHeight);
@@ -431,14 +446,4 @@ export function drawIllustrationPreview(ctx: CanvasRenderingContext2D, arena: Ar
   ctx.fillRect(0, 0, width, height);
   ctx.drawImage(image, (width - artWidth) / 2, (height - artHeight) / 2, artWidth, artHeight);
   return true;
-}
-
-export function redrawWhenIllustrationReady(arena: ArenaDefinition, redraw: () => void) {
-  const art = scenes.get(arena.id);
-  const sky = skies.get(arena.id);
-  const trees = repairsFor(arena.id).map(repair => repair.image);
-  const ground = groundExtensions.get(arena.id)?.image;
-  if (art && (!art.image.naturalWidth || (sky && !sky.naturalWidth) || trees.some(tree => !tree.naturalWidth) || (ground && !ground.naturalWidth))) {
-    void Promise.all([art.ready, ...(sky ? [decodeImage(sky)] : []), ...trees.map(decodeImage), ...(ground ? [decodeImage(ground)] : [])]).then(redraw).catch(() => {});
-  }
 }

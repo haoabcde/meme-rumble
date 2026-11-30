@@ -1,5 +1,5 @@
+import { assetImage, prepareImageGroup } from './image-loader.js';
 import { bananaActionIds as ids } from '../content/fighters/banana.js';
-import { decodeImage } from './image-loader.js';
 import type { ActionDefinition, ArenaDefinition, CombatEvent, FighterState, MatchState } from '../core/types.js';
 import bananaSprites from '../../assets/fighters/banana-arcade-actions.webp';
 import bananaJetExpressions from '../../assets/fighters/banana-jet-expressions.webp';
@@ -26,37 +26,22 @@ import { easeOut, noise } from './cinematics.js';
 import { drawSparkle } from './cutin-art.js';
 import { drawPixelEffect } from './pixelfx.js';
 
-const atlas = new Image();
-atlas.src = bananaSprites;
-const jetAtlas = new Image();
-jetAtlas.src = bananaJetExpressions;
-const combatAtlas = new Image();
-combatAtlas.src = bananaCombatActions;
-const entranceAtlas = new Image();
-entranceAtlas.src = entranceAtlasSrc;
-const victoryAtlas = new Image();
-victoryAtlas.src = victoryAtlasSrc;
-const kqStand = new Image();
-kqStand.src = kqStandSrc;
-const spStand = new Image();
-spStand.src = spStandSrc;
-const twStand = new Image();
-twStand.src = twStandSrc;
-const kqAttackAtlas = new Image();
-kqAttackAtlas.src = kqAttackSrc;
-const spAttackAtlas = new Image();
-spAttackAtlas.src = spAttackSrc;
-const twAttackAtlas = new Image();
-twAttackAtlas.src = twAttackSrc;
-const joArcadeAtlas = new Image();
-joArcadeAtlas.src = joArcadeSrc;
-const joCombatAtlas = new Image();
-joCombatAtlas.src = joCombatSrc;
-const joRecoveryAtlas = new Image();
-joRecoveryAtlas.src = joRecoverySrc;
+const atlas = assetImage(bananaSprites, 'banana');
+const jetAtlas = assetImage(bananaJetExpressions, 'banana');
+const combatAtlas = assetImage(bananaCombatActions, 'banana');
+const entranceAtlas = assetImage(entranceAtlasSrc, 'banana');
+const victoryAtlas = assetImage(victoryAtlasSrc, 'banana');
+const kqStand = assetImage(kqStandSrc, 'banana');
+const spStand = assetImage(spStandSrc, 'banana');
+const twStand = assetImage(twStandSrc, 'banana');
+const kqAttackAtlas = assetImage(kqAttackSrc, 'banana');
+const spAttackAtlas = assetImage(spAttackSrc, 'banana');
+const twAttackAtlas = assetImage(twAttackSrc, 'banana');
+const joArcadeAtlas = assetImage(joArcadeSrc, 'banana');
+const joCombatAtlas = assetImage(joCombatSrc, 'banana');
+const joRecoveryAtlas = assetImage(joRecoverySrc, 'banana');
 let joRecoveryFrames: HTMLCanvasElement[] = [];
-const joWalkAtlas = new Image();
-joWalkAtlas.src = joWalkSrc;
+const joWalkAtlas = assetImage(joWalkSrc, 'banana');
 
 const tile = { width: 384, height: 352, footX: 176, footY: 334, scale: .5 };
 
@@ -1355,10 +1340,7 @@ function drawJoAwakenedBody(ctx: CanvasRenderingContext2D, f: FighterState, acti
 }
 
 export async function prepareBananaArt() {
-  await Promise.all([atlas, combatAtlas, entranceAtlas, joCombatAtlas, joArcadeAtlas, joRecoveryAtlas].map(image => {
-    image.fetchPriority = 'high';
-    return decodeImage(image);
-  }));
+  await prepareImageGroup('banana');
   if (!joRecoveryFrames.length) joRecoveryFrames = cutGrid(joRecoveryAtlas, 2, 2, { pixelate:false, cleanSmallCells:[0,1,2,3] });
 }
 

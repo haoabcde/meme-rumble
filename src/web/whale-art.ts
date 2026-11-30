@@ -1,3 +1,4 @@
+import {assetImage, decodeImage, prepareImageGroup} from './image-loader.js';
 import type {FighterAction,FighterState,MatchConfig,MatchState} from '../core/types.js';
 import {motionArt} from './art.js';
 import locomotionV25 from '../../assets/角色/动作/手绘轻像素_V2/游戏图集/大肥鱼_步态起落.webp';
@@ -18,14 +19,24 @@ import poolParts from '../../assets/角色/大招/大肥鱼/纵深水潭_V11/水
 import fishSchool from '../../assets/角色/特效/大肥鱼/水鲸鱼群_V3/流光水鱼_独立鱼身与长尾.png';
 
 let tornado:any,ultimate:any,water:any;
-const load=(src:string)=>{const im=new Image();im.src=src;return im.decode().then(()=>im)};
-void load(locomotionV25).then(im=>registerLocomotion(im,'whale'));
-
-void Promise.all(Object.entries({portrait,waterWhale,waterParts,runeParts,whaleTurn,whaleLeap,fishSchool,poolParts}).map(async([k,v])=>[k,await load(v)] as const)).then(entries=>{
+let whaleLoading: Promise<void> | undefined;
+export function prepareWhaleArt(): Promise<void> {
+ if (whaleLoading) return Promise.all([prepareImageGroup('whale'), whaleLoading]).then(() => {});
+ const sources = {portrait,waterWhale,waterParts,runeParts,whaleTurn,whaleLeap,fishSchool,poolParts};
+ const frames = Object.entries(sources).map(async ([key, source]) => {
+  const image = assetImage(source, 'whale');
+  await decodeImage(image);
+  return [key, image] as const;
+ });
+ const walk = assetImage(locomotionV25, 'whale');
+ whaleLoading = Promise.all([decodeImage(walk), Promise.all(frames)]).then(([, entries]) => {
+ registerLocomotion(walk, 'whale');
  const images=Object.fromEntries(entries);water=createWaterRenderer(images,{preview:true});tornado=createUnifiedTornadoRenderer(water.whales[0]);ultimate=createUltimateRenderer(images,water);
  const warmCanvas=document.createElement('canvas');const warmContext=warmCanvas.getContext('2d');
  let i=0;function warm(){for(const layer of ['back','front'])tornado.wind(warmContext,0,0,i,layer);if(++i<8)requestAnimationFrame(warm)}requestAnimationFrame(warm);
-}).catch(e=>console.error('大肥鱼特效素材加载失败',e));
+}).catch(error => { whaleLoading = undefined; throw error; });
+ return whaleLoading;
+}
 
 export function whaleCell(f:FighterState,state:MatchState,seat:0|1,action?:FighterAction){
  const tick=state.arenaFrame,ev=f.poseEvent,age=ev?tick-ev.tick:999;

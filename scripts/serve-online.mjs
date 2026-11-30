@@ -25,6 +25,7 @@ const send = (socket, message) => {
 
 function endRoom(room, notice) {
   if (!rooms.delete(room.code)) return;
+  clearTimeout(room.progressTimer);
   for (const peer of room.players) {
     send(peer.socket, { type: 'closed', notice });
     peer.socket.close();
@@ -32,11 +33,13 @@ function endRoom(room, notice) {
 }
 
 function publishLobby(room) {
+  clearTimeout(room.progressTimer);
+  room.progressTimer = undefined;
   const lineups = room.players.map(peer => peer.lineup);
   const ready = room.players.map(peer => peer.ready);
   for (const [seat, peer] of room.players.entries()) {
     send(peer.socket, { type: 'lobby', seat, lineups, ready, arena: room.arena,
-      format: room.format, roundSeconds: room.roundSeconds, winsToFinish: room.winsToFinish, revision: peer.revision });
+      preparation: room.preparation, format: room.format, roundSeconds: room.roundSeconds, winsToFinish: room.winsToFinish, revision: peer.revision });
   }
 }
 
@@ -51,6 +54,39 @@ function updateLobby(peer, message, now) {
   }
   if (room.match || room.players.length !== 2) return;
   const host = peer === room.players[0];
+  const seat = host ? 0 : 1;
+  const preparation = room.preparation;
+  if (message.type === 'cancel-preparation') {
+    if (!preparation || message.id !== preparation.id) return;
+    room.preparation = null;
+    publishLobby(room);
+    return;
+  }
+  if (message.type === 'asset-progress') {
+    if (!preparation || message.id !== preparation.id || preparation.status[seat] !== 'loading') return;
+    const { completed, total } = message;
+    if (!Number.isSafeInteger(completed) || !Number.isSafeInteger(total) ||
+        completed < 0 || total <= 0 || completed > total) return;
+    const previous = preparation.progress[seat];
+    if (previous && (total < previous.total || completed < previous.completed ||
+        (total === previous.total && completed === previous.completed))) return;
+    preparation.progress[seat] = { completed, total };
+    room.progressTimer ??= setTimeout(() => publishLobby(room), 250);
+    return;
+  }
+  if (message.type === 'asset-status' || message.type === 'retry-assets') {
+    if (!preparation || message.id !== preparation.id) return;
+    if (message.type === 'retry-assets') {
+      if (preparation.status[seat] !== 'failed') return;
+      beginPreparation(room);
+      return;
+    }
+    if (preparation.status[seat] !== 'loading' || !['ready', 'failed'].includes(message.status)) return;
+    preparation.status[seat] = message.status;
+    publishLobby(room);
+    if (preparation.status.every(status => status === 'ready')) start(room);
+    return;
+  }
   const ready = room.players.every(player => player.ready);
   if (message.type === 'select' && Array.isArray(message.lineup) && message.lineup.length === 2 &&
       fighters.has(message.lineup[0]) && (message.lineup[1] === null || fighters.has(message.lineup[1])) &&
@@ -64,19 +100,31 @@ function updateLobby(peer, message, now) {
     room.format = message.format;
     for (const player of room.players) player.ready = false;
   } else if (host && ready) {
-    if (message.type === 'arena' && stages.has(message.arena)) room.arena = message.arena;
-    else if (message.type === 'rules' && Number.isInteger(message.roundSeconds) && message.roundSeconds >= 30 && message.roundSeconds <= 600 &&
+    if (message.type === 'arena' && stages.has(message.arena)) {
+      if (room.arena === message.arena) return;
+      room.arena = message.arena;
+    } else if (message.type === 'rules' && Number.isInteger(message.roundSeconds) && message.roundSeconds >= 30 && message.roundSeconds <= 600 &&
       [1, 2, 3].includes(message.winsToFinish)) {
+      if (room.roundSeconds === message.roundSeconds && room.winsToFinish === message.winsToFinish) return;
       room.roundSeconds = message.roundSeconds;
       room.winsToFinish = message.winsToFinish;
-    } else if (message.type === 'start') return start(room);
-    else return;
+    } else if (message.type === 'start') {
+      if (!preparation) beginPreparation(room);
+      return;
+    } else return;
   } else return;
+  room.preparation = null;
   room.updatedAt = now;
   publishLobby(room);
 }
 
+function beginPreparation(room) {
+  room.preparation = { id: randomBytes(12).toString('hex'), status: ['loading', 'loading'], progress: [null, null] };
+  publishLobby(room);
+}
+
 function start(room) {
+  room.preparation = null;
   const lineups = room.players.map(peer => peer.lineup);
   const selections = lineups.map(lineup => lineup[0]);
   const teams = room.format === 'relay' ? lineups : undefined;
@@ -163,7 +211,7 @@ sockets.on('connection', socket => {
       let code;
       do { code = randomBytes(4).toString('hex').toUpperCase(); } while (rooms.has(code));
       peer.lineup = [roster[0].fighter.id, null];
-      const room = { code, arena: arenas[0].id, players: [peer], updatedAt: now,
+      const room = { code, preparation: null, arena: arenas[0].id, players: [peer], updatedAt: now,
         format: 'standard', roundSeconds: rules.roundSeconds, winsToFinish: rules.winsToFinish };
       rooms.set(code, room);
       peer.room = room;

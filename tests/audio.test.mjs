@@ -166,13 +166,13 @@ test('a failed clip load can be retried on the next preparation', async t => {
   const sources = { 'open.wav': sourceData(1) };
   const selectedBank = { opening: bank.opening };
   const { audio, context } = audioFixture(t, [undefined, undefined], sources);
-  const first = audio.prepare([selectedBank], sources);
+  const first = audio.prepare([selectedBank, selectedBank], sources);
   context.requests[0].reject(new Error('temporary failure'));
-  await first;
+  assert.deepEqual(await first, { failed: 1 });
   const second = audio.prepare([selectedBank], sources);
   assert.equal(context.requests.length, 2);
   context.requests[1].resolve();
-  await second;
+  assert.deepEqual(await second, { failed: 0 });
   audio.configure([selectedBank, undefined], sources);
   assert.equal(context.requests.length, 2, 'successful retry remains cached');
 });
@@ -648,4 +648,101 @@ test('background music and sound banks decode raw base64 payloads containing sla
   const bgm = context.clips.find(clip => clip.buffer?.marker === 255);
   assert.ok(bgm);
   assert.equal(bgm.loop, true);
+});
+
+test('menu music starts downloading before a gesture and autoplay denial is not a load failure', async t => {
+  t.mock.method(globalThis, 'fetch', async (_url, { priority }) => {
+    assert.equal(priority, 'high');
+    return new Response(new Uint8Array([10]));
+  });
+  t.mock.method(FakeAudioContext.prototype, 'resume', async function () {
+    throw new DOMException('User activation required', 'NotAllowedError');
+  });
+  const previousBgm = globalThis.__BGM_SOUNDS__;
+  globalThis.__BGM_SOUNDS__ = { menu: './menu.mp3' };
+  t.after(() => {
+    if (previousBgm === undefined) delete globalThis.__BGM_SOUNDS__;
+    else globalThis.__BGM_SOUNDS__ = previousBgm;
+  });
+
+  const { audio, context } = audioFixture(t, [{ opening: { src: 'open.wav' } }, undefined], sources, false);
+  const states = [];
+  audio.onMenuMusicStateChange = state => states.push(state);
+  audio.setBgmTrack('menu');
+  audio.setBgmActive(true);
+  assert.deepEqual(states, ['loading']);
+  assert.equal(fetch.mock.callCount(), 1);
+
+  audio.enableFromGesture();
+  await new Promise(resolve => setImmediate(resolve));
+  await finishPreload(context);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(states, ['loading', 'ready']);
+  assert.equal(context.clips.length, 0);
+  assert.equal(fetch.mock.callCount(), 1);
+
+  FakeAudioContext.prototype.resume.mock.restore();
+  audio.enableFromGesture();
+  assert.deepEqual(markers(context), [10]);
+});
+
+test('menu music can recover from an unresponsive download and a second failed attempt', async t => {
+  const previousBgm = globalThis.__BGM_SOUNDS__;
+  globalThis.__BGM_SOUNDS__ = { menu: './menu.mp3', main: sourceData(9) };
+  t.after(() => {
+    if (previousBgm === undefined) delete globalThis.__BGM_SOUNDS__;
+    else globalThis.__BGM_SOUNDS__ = previousBgm;
+  });
+  t.mock.method(console, 'warn', () => {});
+  const expire = [];
+  const nativeSetTimeout = globalThis.setTimeout;
+  t.mock.method(globalThis, 'setTimeout', (callback, delay, ...args) => {
+    if (delay === 25_000) {
+      expire.push(callback);
+      return undefined;
+    }
+    return nativeSetTimeout(callback, delay, ...args);
+  });
+  let attempts = 0;
+  t.mock.method(globalThis, 'fetch', (_url, { signal }) => {
+    attempts++;
+    if (attempts === 1) return new Promise((_, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+    });
+    const response = attempts === 2 ? new Response(null, { status: 503 }) : new Response(new Uint8Array([10]));
+    return Promise.resolve(response);
+  });
+  const { audio, context } = audioFixture(t, [{ opening: { src: 'open.wav' } }, undefined], sources, false);
+  const states = [];
+  audio.onMenuMusicStateChange = state => states.push(state);
+  audio.setBgmTrack('menu');
+  audio.setBgmActive(true);
+  audio.enableFromGesture();
+
+  // Match music can start while the menu request is still waiting for a response.
+  audio.setBgmTrack('main');
+  await Promise.resolve();
+  await finishPreload(context);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(markers(context), [9]);
+  assert.equal(attempts, 1);
+
+  audio.setBgmTrack('menu');
+  expire[0]();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(states, ['loading', 'failed']);
+  audio.enableFromGesture();
+  assert.equal(attempts, 1);
+
+  audio.retryMenuMusic();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(states.at(-1), 'failed');
+  audio.retryMenuMusic();
+  audio.retryMenuMusic();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(attempts, 3);
+  await finishPreload(context);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(states, ['loading', 'failed', 'idle', 'loading', 'failed', 'idle', 'loading', 'ready']);
+  assert.deepEqual(markers(context), [9, 10]);
 });

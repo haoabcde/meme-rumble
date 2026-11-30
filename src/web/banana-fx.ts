@@ -1,11 +1,11 @@
+import { assetImage } from './image-loader.js';
 import type { Box, CombatEvent, FighterState, Projectile, ProjectileDefinition } from '../core/types.js';
 import { bananaActionIds } from '../content/fighters/banana.js';
 import sheerHeartSrc from '../../assets/fighters/banana-sheer-heart-attack.png';
 import { sparkle } from './hit-burst.js';
 import { drawPixelEffect } from './pixelfx.js';
 
-const sheerHeartSheet = new Image();
-sheerHeartSheet.src = sheerHeartSrc;
+const sheerHeartSheet = assetImage(sheerHeartSrc, 'banana');
 
 type Point = { x: number; y: number };
 

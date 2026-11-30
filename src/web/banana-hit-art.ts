@@ -1,3 +1,4 @@
+import { assetImage } from './image-loader.js';
 import type { CombatEvent, FighterState } from '../core/types.js';
 import { bananaActionIds } from '../content/fighters/banana.js';
 import sprites from '../../assets/fighters/banana-hit-reactions.webp';
@@ -5,10 +6,8 @@ import joCombatSprites from '../../assets/fighters/banana-jo-combat.webp';
 import { burstScale, burstWeights, drawBurst, hitWeight, type BurstPalette } from './hit-burst.js';
 import { drawPixelEffect } from './pixelfx.js';
 
-const sheet = new Image();
-sheet.src = sprites;
-const joSheet = new Image();
-joSheet.src = joCombatSprites;
+const sheet = assetImage(sprites, 'banana');
+const joSheet = assetImage(joCombatSprites, 'banana');
 const tile = { width: 384, height: 352, x: 176, y: 334, scale: .5 };
 
 export function drawBananaHurt(ctx: CanvasRenderingContext2D, fighter: FighterState, reducedMotion: boolean) {

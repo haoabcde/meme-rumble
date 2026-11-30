@@ -1,18 +1,13 @@
+import { assetImage } from './image-loader.js';
 import banana from '../../assets/fighters/banana-knockdown.webp';
 import gaga from '../../assets/fighters/gaga-original-handdrawn-v1/motion/registered/gaga-knockdown.webp';
 import type { FighterState } from '../core/types.js';
 import { drawBananaJoRecovery, hasBananaJoRecoveryArt } from './banana-art.js';
 import { drawPixelEffect } from './pixelfx.js';
 
-function load(src: string) {
-  const image = new Image();
-  image.src = src;
-  return image;
-}
-
 const sheets: Partial<Record<string, HTMLImageElement>> = {
-  banana: load(banana),
-  gaga: load(gaga)
+  banana: assetImage(banana, 'banana'),
+  gaga: assetImage(gaga, 'gaga')
 };
 const tile = { width: 320, height: 280, anchorX: 160, anchorY: 260, ref: 210 };
 const gagaTile = { width: 320, height: 280, anchorX: 160, anchorY: 260, ref: 210 };

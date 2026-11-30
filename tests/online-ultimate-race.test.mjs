@@ -78,7 +78,12 @@ test('a real room keeps sending playable snapshots after near-simultaneous ultim
   peers[1].send({type:'join',code,build});await wait(()=>peers[1].messages.find(m=>m.type==='lobby'));
   for(const [i,p] of peers.entries())p.send({type:'select',lineup:[i?'banana':'frog',null],ready:true,revision:1});
   await wait(()=>peers[0].messages.find(m=>m.type==='lobby'&&m.ready.every(Boolean)));
-  peers[0].send({type:'start'});await wait(()=>peers[1].messages.find(m=>m.type==='frame'&&m.state.phase==='fight'));
+  peers[0].send({type:'start'});
+  for (const peer of peers) {
+    const lobby = await wait(() => peer.messages.find(message => message.type === 'lobby' && message.preparation));
+    peer.send({ type: 'asset-status', id: lobby.preparation.id, status: 'ready' });
+  }
+  await wait(()=>peers[1].messages.find(m=>m.type==='frame'&&m.state.phase==='fight'));
   peers[1].send({type:'input',input:{x:0,y:0,pressed:['ULT']}});
   await new Promise(r=>setTimeout(r,35));
   peers[0].send({type:'input',input:{x:0,y:0,pressed:['ULT']}});

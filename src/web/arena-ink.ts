@@ -1,3 +1,4 @@
+import { assetImage, decodeImage, prepareImageGroup } from './image-loader.js';
 import frogScenes from '../../assets/fighters/unified-handdrawn-v1/motion/frog-reference-v2/scenes.png';
 import bananaActions from '../../assets/fighters/unified-handdrawn-v1/motion/banana/registered/banana-arcade-actions.webp';
 import dormCampusArt from '../../assets/arenas/dorm-campus-dusk.webp';
@@ -28,8 +29,7 @@ const palettes: Record<Theme, Colors> = {
     rim: '#f17594', signal: '#6bddd1', paper: '#f9d8ae', mat: '#4e2e60' }
 };
 
-const dormCampus = new Image();
-dormCampus.src = dormCampusArt;
+const dormCampus = assetImage(dormCampusArt, 'arena:dorm');
 const backdropDepth = 1130;
 const backdropBleed = 170;
 
@@ -127,10 +127,8 @@ function relayTower(ctx: CanvasRenderingContext2D, ink: string, x: number, y: nu
   poly(ctx, ink, [[x - 22, top + 29], [x, top - 12], [x + 22, top + 29]]);
 }
 
-const frogAudience = new Image();
-frogAudience.src = frogScenes;
-const bananaAudience = new Image();
-bananaAudience.src = bananaActions;
+const frogAudience = assetImage(frogScenes, 'arena:broadcast');
+const bananaAudience = assetImage(bananaActions, 'arena:broadcast');
 const broadcastGuests = {
   host: { image: sprites.gaga, crop: [3, 3, 402, 420], alpha: .86, facing: 1 },
   frog: { image: frogAudience, crop: [529, 460, 270, 421], alpha: .63, facing: 1 },
@@ -322,21 +320,14 @@ function harbor(ctx: CanvasRenderingContext2D, { width: w, floor }: ArenaDefinit
 
 const backgrounds = { broadcast, dorm, court, station, harbor, ring: broadcast };
 const backdrops = new Map<ArenaDefinition, HTMLCanvasElement>();
-let dormBackdropLoad: Promise<void> | undefined = dormCampus.decode().then(() => {
-  for (const arena of backdrops.keys()) if (arena.theme === 'dorm') backdrops.delete(arena);
-}, () => {}).then(() => { dormBackdropLoad = undefined; });
-let broadcastBackdropLoad: Promise<void> | undefined = Promise.allSettled(
-  Object.values(broadcastGuests).map(({ image }) => image.decode())
-).then(() => {
-  for (const arena of backdrops.keys()) {
-    if (arena.theme === 'broadcast') backdrops.delete(arena);
+const readyBackdrops = new WeakSet<ArenaDefinition>();
+export async function prepareFallbackArena(arena: ArenaDefinition) {
+  const extras = arena.theme === 'broadcast' ? [decodeImage(sprites.gaga)] : [];
+  await Promise.all([prepareImageGroup('arena:' + arena.theme), ...extras]);
+  if (!readyBackdrops.has(arena)) {
+    readyBackdrops.add(arena);
+    backdrops.delete(arena);
   }
-  broadcastBackdropLoad = undefined;
-});
-
-export function redrawWhenBackdropReady(arena: ArenaDefinition, redraw: () => void) {
-  if (arena.theme === 'broadcast') void broadcastBackdropLoad?.then(redraw);
-  if (arena.theme === 'dorm') void dormBackdropLoad?.then(redraw);
 }
 
 export function drawInkBackdrop(ctx: CanvasRenderingContext2D, arena: ArenaDefinition, viewCenter: number) {

@@ -13,12 +13,12 @@ import { turretBoosted, turretBuildTicks } from '../core/turret.js';
 import { DEFAULT_KNOCKDOWN_FRAMES, DEFAULT_RISE_FRAMES, isAttack } from '../core/types.js';
 import type { ActionDefinition, ArenaDefinition, Box, CombatEvent, FighterAction, FighterState, ImpactTier, MatchConfig, MatchState, Platform, Summon } from '../core/types.js';
 import { cinematicOwner } from '../core/whale-kit.js';
-import { drawInkBackdrop, drawInkFloor, drawInkMechanism, drawInkScenery, redrawWhenBackdropReady } from './arena-ink.js';
-import { drawIllustratedArena, drawIllustrationPreview, redrawWhenIllustrationReady } from './illustrated-arenas.js';
-import { backgrounds, ringPerformers, drawEngineeringCrate, drawGagaLaunchTrail,
+import { drawInkBackdrop, drawInkFloor, drawInkMechanism, drawInkScenery, prepareFallbackArena } from './arena-ink.js';
+import { prepareArenaArt, drawIllustratedArena, drawIllustrationPreview } from './illustrated-arenas.js';
+import { prepareFighterArt, backgrounds, drawEngineeringCrate, drawGagaLaunchTrail,
   drawGagaPole, drawGrenade, drawThrownPole, drawTurret, drawTurretBolt, gagaActionPose, gagaIdlePose,
   gagaReactionPose, gagaStatePose, motionArt, sprites, type PolePose } from './art.js';
-import { drawBanana, drawBananaJoDashTrail, drawBananaTheWorldStrike, drawBananaWorldStand, type StandLinger } from './banana-art.js';
+import { prepareBananaArt, drawBanana, drawBananaJoDashTrail, drawBananaTheWorldStrike, drawBananaWorldStand, type StandLinger } from './banana-art.js';
 import { bananaEffectLife, drawBananaEffect, drawBananaProjectile, drawBananaWave,
   drawKillerQueenDetonation, drawKillerQueenMark, drawKillerQueenOrb, drawKillerQueenPlant,
   drawSheerHeartAttack, drawSheerHeartLock, drawTimeStopOverlay, drawTimeStopPunchImpact, drawTimeStopReleaseBurst, isTearJet } from './banana-fx.js';
@@ -29,7 +29,7 @@ import { shotFading, shotOpacity, type FeatureShot } from './cinematics.js';
 import { comicBeat, drawComicFrame, drawComicImpactPanel } from './comic-stage.js';
 import { dijiangImpactLife, drawDijiang, drawDijiangGround, drawDijiangImpact, drawDijiangPressure,
   drawSummonCutIn } from './dijiang.js';
-import { drawFrogActor, drawFrogEffects, drawFrogIntro } from './frog-art.js';
+import { prepareFrogArt, drawFrogActor, drawFrogEffects, drawFrogIntro } from './frog-art.js';
 import { drawGagaContact, gagaContact } from './gaga-contact.js';
 import { drawCrystalLockOnBeam, drawCrystalPlant, drawCrystalShatter, drawCrystalSpire, drawDiveLandImpact,
   drawOriginiumCrystalMark, drawPowerPylonField, drawPylonExpireEffect, drawPylonPlantEffect, drawSparkProjectile,
@@ -44,7 +44,7 @@ import { drawGagaWalk, GagaWalk } from './gaga-walk.js';
 import { drawImpactInk } from './impact-ink.js';
 import { drawKnockdownDust, drawKnockdownPose, knockdownPose } from './knockdown-art.js';
 import { drawKnockbackStreak } from './knockback-feedback.js';
-import { drawWhaleActor, drawWhaleEntities, drawWhaleIntro } from './whale-art.js';
+import { prepareWhaleArt, drawWhaleActor, drawWhaleEntities, drawWhaleIntro } from './whale-art.js';
 
 export const seatColors = ['#61d8ff', '#ff849e'];
 
@@ -531,11 +531,9 @@ export function previewArena(canvas: HTMLCanvasElement, arena: ArenaDefinition, 
     ctx.resetTransform();
   };
   draw();
-  const image = arena.theme === 'ring' ? ringPerformers : backgrounds[arena.theme];
-  if (ink) {
-    redrawWhenBackdropReady(arena, draw);
-    redrawWhenIllustrationReady(arena, draw);
-  } else if (image && !image.complete) image.addEventListener('load', draw, { once: true });
+  void prepareArenaArt(arena).catch(() => {
+    if (canvas.dataset.variant === variant) return prepareFallbackArena(arena);
+  }).then(draw).catch(() => {});
 }
 
 interface Effect {
@@ -594,6 +592,7 @@ const expiresAfter: Partial<Record<CombatEvent['kind'], number>> = {
 };
 
 export class Renderer {
+  private preparedConfigs = new WeakSet<MatchConfig>();
   private ctx: CanvasRenderingContext2D;
   private background = document.createElement('canvas');
   private sceneryTop = 0;
@@ -787,6 +786,16 @@ export class Renderer {
 
   draw(config: MatchConfig, state: MatchState, debug: boolean, elapsed: number, shakeEnabled: boolean, focus = false,
     reducedMotion = false, opening = 0, presentationFraction = 0, shot?: FeatureShot) {
+    // Reviews, demos and direct practice links can enter without the selection screen.
+    if (!this.preparedConfigs.has(config)) {
+      this.preparedConfigs.add(config);
+      const ids = config.fighters.map(fighter => fighter.id);
+      void Promise.all([prepareArenaArt(config.arena).catch(() => prepareFallbackArena(config.arena)), prepareFighterArt(ids),
+        ...(ids.includes('frog') ? [prepareFrogArt()] : []),
+        ...(ids.includes('whale') ? [prepareWhaleArt()] : []),
+        ...(ids.includes('banana') ? [prepareBananaArt()] : [])
+      ]).catch(error => console.warn('场景素材加载失败', error));
+    }
     const ctx = this.ctx;
     const { width, height } = ctx.canvas;
     // A character shot covers the frozen match, then lets it fade back in under its last frames.

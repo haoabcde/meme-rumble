@@ -1,5 +1,5 @@
 import {frogPoweredReaction,frogPoweredGroundOffset} from './frog-powered-reaction.mjs';
-import {decodeImage} from './image-loader.js';
+import {assetImage, decodeImage, prepareImageGroup} from './image-loader.js';
 import angelRecoverySource from '../../assets/fighters/frog-angel-recovery-v2.png';
 import {recoveryFrameIndex,drawRecoveryFrame} from './recovery-frames.mjs';
 import normalGuardSource from '../../assets/角色/动作/手绘轻像素_V2/游戏图集/奶蛙_普通防御.webp';
@@ -40,16 +40,20 @@ let moves:HTMLCanvasElement[]=[],angels:HTMLCanvasElement[]=[],travel:HTMLCanvas
 let angelFootprint:[number,number][]=[];
 let angelRecovery:HTMLCanvasElement[]=[];
 const cutBody=(im:HTMLImageElement,columns:number,rows:number,cleanCells:number[]=[])=>cutGrid(im,columns,rows,{pixelate:false,cleanCells});
-const load=(src:string)=>{const im=new Image();im.src=src;return decodeImage(im).then(()=>im)};
+const load = (src: string) => {
+ const image = assetImage(src, 'frog');
+ return decodeImage(image).then(() => image);
+};
 let frogLoading:Promise<void>|undefined;
 export function prepareFrogArt():Promise<void>{
- if(frogLoading)return frogLoading;
- frogLoading=Promise.all([
+ if(frogLoading)return Promise.all([prepareImageGroup('frog'), frogLoading]).then(() => {});
+ const base = Promise.all([
  load(moveSource),load(angelSource),load(introSource),load(travelSource),load(goldSource),load(crouchSource),
  load(normalGuardSource),load(basicSource),load(sceneSource),load(thinkingSource),load(angelRecoverySource)
 ]).then(([m,a,i,t,v,c,guard,basic,scene,thought,recovery])=>{
  moves=cutBody(m,4,2,[6]);angels=cutBody(a,2,2);travel=cutBody(t,4,2);gold=cutGrid(v,2,2);
  angelRecovery=cutGrid(recovery,2,2,{pixelate:false,cleanSmallCells:[0,1,2,3]});
+ angelFootprint = [];
  const angel=angels[0],pixels=angel.getContext('2d')!.getImageData(0,0,angel.width,angel.height).data;
  for(let x=0;x<angel.width;x++)for(let y=angel.height-1;y>=0;y--)if(pixels[(y*angel.width+x)*4+3]>120){
   angelFootprint.push([(x-angel.width/2)*164/angel.height,(y/angel.height-1)*164]);break;
@@ -57,17 +61,19 @@ export function prepareFrogArt():Promise<void>{
  crouch=cutBody(c,1,1)[0];intro=i;normalGuard=cutBody(guard,1,1)[0];
  basics=cutBody(basic,4,4);setFrogHurtPoses([basics[8],basics[9]]);
  scenes=cutBody(scene,4,2);thinking=cutBody(thought,1,1)[0];
- }).catch(error=>{frogLoading=undefined;throw error});
+ });
+ frogLoading = Promise.all([
+  base,
+  load(locomotionV25).then(im => registerLocomotion(im, 'frog')),
+  load(holyComboSource).then(im => { holyComboArt = cutGrid(im,4,2); }),
+  load(dragonRiseSource).then(im => { dragonRiseArt = registeredDragonFrames(im); }),
+  load(starSource).then(im => setStarArt(im)),
+  Promise.all([load(spiralSource), load(discSource)]).then(([s,d]) => setWarpArt(cutGrid(s,2,1),cutGrid(d,2,1))),
+  load(guardSource).then(im => setGuardArt(cutGrid(im,4,2))),
+  load(teleportSource).then(im => setTeleportArt(cutGrid(im,2,1)))
+ ]).then(() => {}).catch(error => {frogLoading=undefined;throw error});
  return frogLoading;
 }
-void prepareFrogArt().catch(() => {});
-void load(locomotionV25).then(im=>registerLocomotion(im,'frog'));
-void load(holyComboSource).then(im=>holyComboArt=cutGrid(im,4,2));
-void load(dragonRiseSource).then(im=>dragonRiseArt=registeredDragonFrames(im));
-void load(starSource).then(im=>setStarArt(im));
-void Promise.all([load(spiralSource),load(discSource)]).then(([s,d])=>setWarpArt(cutGrid(s,2,1),cutGrid(d,2,1)));
-void load(guardSource).then(im=>setGuardArt(cutGrid(im,4,2)));
-void load(teleportSource).then(im=>setTeleportArt(cutGrid(im,2,1)));
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
 function actorImage(g:CanvasRenderingContext2D,im:HTMLCanvasElement,h:number,y=0){const w=h*im.width/im.height;g.drawImage(im,-w/2,y-h,w,h);}
 function goldMotif(g:CanvasRenderingContext2D,index:number,x:number,y:number,w:number,alpha:number,angle=0,squash=1){

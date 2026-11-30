@@ -2206,6 +2206,16 @@ img { display: block; }
 .asset-loading-track > div { width: 0; height: 100%; background: #ffe45c; transition: width .16s ease; }
 #asset-loading-detail { font-size: 13px; }
 #asset-loading-count { float: right; color: #ffe45c; font-variant-numeric: tabular-nums; }
+.asset-loading-peers { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; color: #ded7e5; font-size: 13px; }
+.asset-loading-peers[hidden] { display: none; }
+.asset-loading-more { clear: both; padding-top: 10px; font-size: 12px; color: #ded7e5; }
+.asset-loading-more summary { cursor: pointer; }
+.asset-loading-more ul { max-height: 150px; overflow: auto; padding-left: 18px; font-weight: 400; overflow-wrap: anywhere; }
+.asset-loading-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.asset-loading-actions button { padding: 6px 12px; border: 1px solid #fff; background: #272332; color: #fff; cursor: pointer; }
+.asset-loading-actions button[hidden] { display: none; }
+.title-enter [data-menu-music-retry] { margin-inline-start: 8px; }
+.menu-screen > [data-menu-music-retry] { position: absolute; z-index: 4; top: 4%; left: clamp(166px, 38cqw, 515px); }
 .ui-notice {
   position: fixed;
   z-index: 20;

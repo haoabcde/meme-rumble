@@ -1,3 +1,4 @@
+import { assetImage } from './image-loader.js';
 import portrait from '../../assets/fighters/gaga-original-handdrawn-v1/motion/registered/gaga-dijiang.webp';
 import ship from '../../assets/props/dijiang-impact.webp';
 import { dijiangPitch, dijiangTip, summonArea, summonFallFrames, summonImpactFrames } from '../core/summon.js';
@@ -9,10 +10,8 @@ import { drawPixelFx } from './pixel-fx.mjs';
 
 export const dijiangImpactLife = 84;
 
-export const summonAtlas = new Image();
-summonAtlas.src = portrait;
-const shipArt = new Image();
-shipArt.src = ship;
+export const summonAtlas = assetImage(portrait, 'gaga');
+const shipArt = assetImage(ship, 'gaga');
 
 /** Close-ups in the order the summon is performed: reaching for a pocket, raising the terminal, pressing it, clenching a fist. */
 export const summonPoses = [

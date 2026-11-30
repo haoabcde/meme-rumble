@@ -7,6 +7,8 @@ import { frogPowered, FROG_RULES } from '../core/frog-kit.js';
 import { cinematicOwner } from '../core/whale-kit.js';
 import { ENERGY_PER_STOCK, MAX_ENERGY, MAX_TEARS, NEUTRAL, TEAR_UNITS_PER_POINT, isAttack, maxPendingPresses, type ActionKey, type Axis, type CombatEvent, type Direction, type Duo, type FighterAction, type FighterDefinition, type InputFrame, type MatchConfig, type RoundResult, type Slot, type Stick, type UltimateUnavailable } from '../core/types.js';
 import { arcadeArt, comicArt, arenaArt, fighterArt, prepareFighterArt } from './art.js';
+import { trackImageLoads, type ImageLoadFile } from './image-loader.js';
+import { prepareWhaleArt } from './whale-art.js';
 import { prepareFrogArt } from './frog-art.js';
 import { prepareBananaArt } from './banana-art.js';
 import { prepareArenaArt } from './illustrated-arenas.js';
@@ -338,12 +340,6 @@ function syncOnlineLobby(packet: OnlineLobby) {
     relayPicks[seat] = [lead, reserve];
     confirmed[seat] = packet.ready[seat];
   }
-  // Warm only the actual lineups and selected map. A partner can still change
-  // their selection, so never block lobby synchronization on this prefetch.
-  const warmIds = [...new Set(lineups.flat().filter((i): i is number => i !== null)
-    .map(i => roster[i].fighter.id))];
-  void prepareCharacters(warmIds).catch(error => console.warn('角色素材预加载失败，稍后会重试', error));
-  void prepareArenaArt(packet.arena).catch(error => console.warn('地图预加载失败，稍后会重试', error));
   roundSeconds = packet.roundSeconds;
   renderTimeChoices();
   roundWins.value = String(packet.winsToFinish);
@@ -359,6 +355,7 @@ function syncOnlineLobby(packet: OnlineLobby) {
     renderRoster();
     footer();
   } else if (arena !== arenaIndex) selectArena(arena);
+  syncPreparation(packet.preparation, packet);
 }
 
 function sendOnlineSelection(seat: Seat) {
@@ -367,6 +364,8 @@ function sendOnlineSelection(seat: Seat) {
 }
 
 function enterOnlineMatch(packet: OnlineStart) {
+  closeAssetPanel();
+  cancelledPreparation = undefined;
   const arena = arenas.find(candidate => candidate.id === packet.arena);
   const one = roster.find(entry => entry.fighter.id === packet.selections[0]);
   const two = roster.find(entry => entry.fighter.id === packet.selections[1]);
@@ -406,6 +405,8 @@ function enterOnlineMatch(packet: OnlineStart) {
 }
 
 function leaveOnlineMatch(notice = '') {
+  closeAssetPanel();
+  cancelledPreparation = undefined;
   onlineRoom.disconnect();
   if (localMapRules) {
     roundSeconds = localMapRules.roundSeconds;
@@ -471,7 +472,7 @@ const mapButtons = arenas.map((arena, index) => {
   thumbnail.width = 320;
   thumbnail.height = 180;
   thumbnail.setAttribute('aria-hidden', 'true');
-  previewArena(thumbnail, arena);
+  previewArena(thumbnail, arena, true);
   const body = document.createElement('span');
   const name = document.createElement('b');
   const tactic = document.createElement('small');
@@ -1055,57 +1056,205 @@ function selectFighter(seat: Seat, index: number) {
   }
 }
 
-type AssetJob = { label: string; run: () => Promise<unknown> };
-let assetLoading = false;
+type Preparation = NonNullable<OnlineLobby['preparation']>;
+interface AssetPanel {
+  run: () => Promise<unknown>;
+  finish: (success: boolean) => void;
+  onlineId?: string;
+  attempt: number;
+  frame: number;
+  files: ImageLoadFile[];
+  state: 'loading' | 'ready' | 'failed';
+  lastCounts: string;
+  returnFocus: HTMLElement | null;
+}
+let currentPanel: AssetPanel | undefined;
+let cancelledPreparation: string | undefined;
 let preparingMatch = false;
-async function showAssetProgress(title: string, jobs: AssetJob[]) {
-  const panel = element('asset-loading');
-  const detail = element('asset-loading-detail');
-  const count = element('asset-loading-count');
-  const fill = element('asset-loading-fill');
-  const track = element('asset-loading-track');
-  assetLoading = true;
-  panel.hidden = false;
-  text(element('asset-loading-title'), title);
-  text(detail, '正在准备素材…');
-  text(count, '0%');
-  fill.style.width = '0%';
-  track.setAttribute('aria-valuenow', '0');
-  // Let the browser paint the panel before starting image decode.
-  await new Promise<void>(resolve => setTimeout(resolve, 0));
-  let completed = 0;
-  const pending = new Set(jobs.map(job => job.label));
-  try {
-    const results = await Promise.allSettled(jobs.map(async job => {
-      try { await job.run(); }
-      catch (cause) { throw new Error(job.label, { cause }); }
-      finally {
-        completed++;
-        pending.delete(job.label);
-        const percent = Math.round(completed * 100 / jobs.length);
-        text(detail, pending.size ? '正在准备：' + [...pending].join('、') : '准备完成');
-        text(count, percent + '%');
-        fill.style.width = percent + '%';
-        track.setAttribute('aria-valuenow', String(percent));
-      }
-    }));
-    const failure = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
-    if (failure) throw failure.reason;
-  } finally {
-    panel.hidden = true;
-    assetLoading = false;
+const loadingPanel = element('asset-loading');
+const loadingFiles = element('asset-loading-files');
+const loadingRetry = element<HTMLButtonElement>('asset-loading-retry');
+const loadingCancel = element<HTMLButtonElement>('asset-loading-cancel');
+const loadingPeers = element('asset-loading-peers');
+const loadingAudio = document.createElement('div');
+loadingPeers.after(loadingAudio);
+const fileState = { queued: '排队中', loading: '下载中', decoding: '解码中', ready: '已就绪', failed: '失败' };
+
+function fileName(url: string) {
+  const tail = url.split(/[?#]/)[0].split('/').at(-1) || url;
+  try { return decodeURIComponent(tail); } catch { return tail; }
+}
+
+function bytes(size: number) {
+  if (size < 1024) return size + ' B';
+  if (size < 1024 ** 2) return (size / 1024).toFixed(1) + ' KiB';
+  return (size / 1024 ** 2).toFixed(1) + ' MiB';
+}
+
+function paintAssetPanel(panel: AssetPanel) {
+  if (currentPanel !== panel) return;
+  const files = panel.files;
+  const ready = files.filter(file => file.state === 'ready').length;
+  const failed = files.filter(file => file.state === 'failed');
+  const active = files.find(file => file.state === 'loading' || file.state === 'decoding');
+  const units = files.reduce((sum, file) => sum + (file.state === 'ready' ? 1 :
+    file.totalBytes ? Math.min(.99, file.loadedBytes / file.totalBytes) : 0), 0);
+  const percent = panel.state === 'ready' ? 100 : Math.min(99, Math.floor(100 * units / (files.length || 1)));
+  text(element('asset-loading-count'), percent + '%');
+  element('asset-loading-fill').style.width = percent + '%';
+  element('asset-loading-track').setAttribute('aria-valuenow', String(percent));
+  const detail = panel.state === 'ready' ? '本机已就绪，等待房间开战' :
+    panel.state === 'failed' ? (failed.length ? fileName(failed[0].url) + ' 加载失败' : '素材处理失败') :
+    active ? fileState[active.state] + ' · ' + fileName(active.url) : '正在准备素材';
+  const transfer = active?.loadedBytes ? ' · ' + bytes(active.loadedBytes) +
+    (active.totalBytes !== null ? ' / ' + bytes(active.totalBytes) : '') : '';
+  text(element('asset-loading-detail'), detail + transfer + ' · ' + ready + '/' + files.length + ' 张图片');
+  if (loadingFiles.parentElement?.hasAttribute('open')) {
+    const rows = files.map(file => {
+      const row = document.createElement('li');
+      const transfer = file.totalBytes !== null ? bytes(file.loadedBytes) + ' / ' + bytes(file.totalBytes) :
+        file.loadedBytes ? bytes(file.loadedBytes) : '';
+      row.textContent = [fileName(file.url), fileState[file.state], transfer,
+        file.attempt > 1 ? '第 ' + file.attempt + ' 次尝试' : ''].filter(Boolean).join(' · ');
+      return row;
+    });
+    loadingFiles.replaceChildren(...rows);
   }
+}
+
+function closeAssetPanel(success = false) {
+  const panel = currentPanel;
+  if (!panel) return;
+  currentPanel = undefined;
+  cancelAnimationFrame(panel.frame);
+  loadingPanel.hidden = true;
+  if (panel.returnFocus?.isConnected) panel.returnFocus.focus();
+  panel.finish(success);
+}
+
+function runAssetPanel(panel: AssetPanel) {
+  const attempt = ++panel.attempt;
+  const current = () => currentPanel === panel && panel.attempt === attempt;
+  panel.state = 'loading';
+  loadingRetry.hidden = true;
+  const task = trackImageLoads(panel.run, ({ files }) => {
+    if (!current()) return;
+    panel.files = files;
+    if (panel.onlineId && files.length) {
+      const ready = files.filter(file => file.state === 'ready').length;
+      const counts = ready + '/' + files.length;
+      if (counts !== panel.lastCounts) {
+        panel.lastCounts = counts;
+        onlineRoom.reportPreparationProgress(panel.onlineId, ready, files.length);
+      }
+    }
+    if (!panel.frame) panel.frame = requestAnimationFrame(() => {
+      panel.frame = 0;
+      paintAssetPanel(panel);
+    });
+  });
+  void task.then(() => {
+    if (!current()) return;
+    panel.state = 'ready';
+    if (panel.onlineId) {
+      paintAssetPanel(panel);
+      onlineRoom.reportPreparation(panel.onlineId, 'ready');
+    } else closeAssetPanel(true);
+  }, error => {
+    if (!current()) return;
+    console.warn('素材准备失败', error);
+    panel.state = 'failed';
+    loadingRetry.hidden = false;
+    paintAssetPanel(panel);
+    if (panel.onlineId) onlineRoom.reportPreparation(panel.onlineId, 'failed');
+  });
+}
+
+function openAssetPanel(title: string, run: () => Promise<unknown>, ids: string[], onlineId?: string) {
+  closeAssetPanel();
+  return new Promise<boolean>(finish => {
+    const panel: AssetPanel = { run, finish, onlineId, attempt: 0, files: [], frame: 0, state: 'loading', lastCounts: '',
+      returnFocus: document.activeElement instanceof HTMLElement ? document.activeElement : null };
+    currentPanel = panel;
+    loadingPanel.hidden = false;
+    loadingPeers.hidden = !onlineId;
+    loadingPeers.replaceChildren();
+    loadingFiles.replaceChildren();
+    loadingRetry.disabled = false;
+    text(element('asset-loading-title'), title);
+    paintAssetPanel(panel);
+    loadingCancel.focus();
+    runAssetPanel(panel);
+    warmSelectedAudio(ids, panel);
+  });
 }
 
 function prepareCharacters(ids: readonly string[]) {
   return Promise.all([prepareFighterArt(ids),
     ...(ids.includes('frog') ? [prepareFrogArt()] : []),
+    ...(ids.includes('whale') ? [prepareWhaleArt()] : []),
     ...(ids.includes('banana') ? [prepareBananaArt()] : [])]).then(() => {});
 }
 
+function prepareMatchAssets(arenaId: string, ids: string[]) {
+  return Promise.all([prepareArenaArt(arenaId), prepareCharacters(ids)]);
+}
+
+function warmSelectedAudio(ids: string[], panel: AssetPanel) {
+  text(loadingAudio, '角色音效 · 后台准备中');
+  const banks = ids.map(id => roster.find(entry => entry.fighter.id === id)?.audio);
+  void audio.prepare(banks, fighterAudioSources).then(({ failed }) => {
+    if (currentPanel === panel) text(loadingAudio, failed ? '角色音效 · ' + failed + ' 个文件暂未载入' : '角色音效 · 已就绪');
+  }, () => {
+    if (currentPanel === panel) text(loadingAudio, '角色音效 · 暂时不可用');
+  });
+}
+
+function syncPreparation(preparation: Preparation | null, packet: OnlineLobby) {
+  if (!preparation) {
+    cancelledPreparation = undefined;
+    if (currentPanel?.onlineId) closeAssetPanel();
+    return;
+  }
+  if (cancelledPreparation === preparation.id) return;
+  if (currentPanel?.onlineId !== preparation.id) {
+    const ids = [...new Set(packet.lineups.flat().filter((id): id is string => id !== null))];
+    void openAssetPanel('正在准备联机对战', () => prepareMatchAssets(packet.arena, ids), ids, preparation.id);
+  }
+  const labels = { loading: '准备中', failed: '加载失败', ready: '已就绪' };
+  loadingPeers.replaceChildren(...seats.map(seat => {
+    const status = document.createElement('span');
+    const progress = preparation.progress[seat];
+    status.textContent = (seat === packet.seat ? '本机' : '对方') + ' P' + (seat + 1) + ' · ' +
+      labels[preparation.status[seat]] + (progress ? ' ' + progress.completed + '/' + progress.total : '');
+    return status;
+  }));
+  if (currentPanel?.state === 'failed') loadingRetry.disabled = preparation.status[packet.seat] !== 'failed';
+}
+
+loadingRetry.addEventListener('click', () => {
+  const panel = currentPanel;
+  if (panel?.state !== 'failed') return;
+  if (panel.onlineId) {
+    loadingRetry.disabled = true;
+    onlineRoom.retryPreparation(panel.onlineId);
+  } else runAssetPanel(panel);
+});
+function cancelAssetPanel() {
+  if (currentPanel?.onlineId) {
+    cancelledPreparation = currentPanel.onlineId;
+    onlineRoom.cancelPreparation(currentPanel.onlineId);
+  }
+  closeAssetPanel();
+}
+loadingCancel.addEventListener('click', cancelAssetPanel);
+loadingFiles.parentElement?.addEventListener('toggle', () => {
+  if (currentPanel) paintAssetPanel(currentPanel);
+});
+
 async function confirmSeat(seat: Seat) {
   if (mode === 'online' && seat !== onlineSeat) return;
-  if (preparingSeats.size || assetLoading) return;
+  if (preparingSeats.size || currentPanel) return;
   if (relaySelected() && relayPicks[seat][1] === null) {
     editRelaySlot(seat, 1);
     lineupButtons[seat][1].focus();
@@ -1118,21 +1267,7 @@ async function confirmSeat(seat: Seat) {
     preparingSeats.add(seat);
     renderRoster();
     try {
-      const audioPicks = relaySelected() ? relayPicks.flat() : selected;
-      const audioBanks = [...new Set([...selection, ...audioPicks])]
-        .filter((index): index is number => index !== null)
-        .map(index => roster[index].audio);
-      // Do not block matchmaking indefinitely on a slow or unavailable audio request.
-      const jobs: AssetJob[] = [
-        { label: '角色与动作', run: () => prepareFighterArt(ids) },
-        ...(ids.includes('frog') ? [{ label: '奶蛙动作', run: prepareFrogArt }] : []),
-        ...(ids.includes('banana') ? [{ label: '香蕉猫动作', run: prepareBananaArt }] : []),
-        { label: '音效准备', run: () => Promise.race([
-          audio.prepare(audioBanks, fighterAudioSources),
-          new Promise<void>(resolve => window.setTimeout(resolve, 3000))
-        ]) }
-      ];
-      await showAssetProgress('正在载入角色', jobs);
+      if (!await openAssetPanel('正在载入角色', () => prepareCharacters(ids), ids)) return;
       if (screen !== 'roster' || selection.join(',') !== picks().join(',')) return;
     } catch (error) {
       console.error('角色素材加载失败', error);
@@ -1286,9 +1421,12 @@ function enterMatch() {
 }
 
 async function startMatch(immediate = false) {
-  if (assetLoading || preparingMatch) return;
+  if (currentPanel || preparingMatch) return;
+  if (mode === 'online') {
+    if (screen === 'maps' && onlineSeat === 0 && confirmed.every(Boolean)) onlineRoom.start();
+    return;
+  }
   if (screen === 'maps') {
-    if (mode === 'online' && (onlineSeat !== 0 || !confirmed.every(Boolean))) return;
     const arena = arenas[arenaIndex];
     const selectedMode = mode;
     const lineup = relaySelected() ? relayPicks.flat() : selected;
@@ -1296,20 +1434,9 @@ async function startMatch(immediate = false) {
       .map(index => roster[index].fighter.id))];
     preparingMatch = true;
     try {
-      await showAssetProgress('正在载入对战', [
-        { label: '地图', run: () => prepareArenaArt(arena.id) },
-        { label: '角色与动作', run: () => prepareCharacters(ids) }
-      ]);
+      if (!await openAssetPanel('正在载入对战', () => prepareMatchAssets(arena.id, ids), ids)) return;
       if (screen !== 'maps' || mode !== selectedMode || arenas[arenaIndex].id !== arena.id) return;
-    } catch (error) {
-      console.error('对战素材加载失败', error);
-      notify((error instanceof Error ? error.message : '对战素材') + '载入失败，请检查网络后重试');
-      return;
     } finally { preparingMatch = false; }
-  }
-  if (mode === 'online') {
-    if (screen === 'maps' && onlineSeat === 0 && confirmed.every(Boolean)) onlineRoom.start();
-    return;
   }
   if (relaySelected() && !confirmed.every(Boolean)) return;
   audio.enableFromGesture();
@@ -1486,6 +1613,13 @@ function openSettings() {
 
 element('home').addEventListener('click', () => screen === 'match' ? pauseMatch() : go('title'));
 element('enter').addEventListener('click', () => { audio.enableFromGesture(); go('menu'); });
+const menuMusicRetryButtons = document.querySelectorAll<HTMLButtonElement>('[data-menu-music-retry]');
+audio.onMenuMusicStateChange = state => {
+  for (const button of menuMusicRetryButtons) button.hidden = state !== 'failed';
+};
+for (const button of menuMusicRetryButtons) {
+  button.addEventListener('click', () => audio.retryMenuMusic());
+}
 for (const button of formatButtons) {
   button.addEventListener('click', () => setBattleFormat(button.dataset.format as BattleFormat));
 }
@@ -1771,7 +1905,18 @@ function stickFor(seat: Seat): Stick {
 }
 
 window.addEventListener('keydown', event => {
-  if (assetLoading) { event.preventDefault(); return; }
+  if (currentPanel) {
+    if (event.code === 'Escape') { event.preventDefault(); cancelAssetPanel(); }
+    else if (event.key === 'Tab') {
+      const buttons = Array.from(loadingPanel.querySelectorAll<HTMLElement>('summary, button:not([disabled]):not([hidden])'));
+      const edge = event.shiftKey ? buttons[0] : buttons.at(-1);
+      if (document.activeElement === edge) {
+        event.preventDefault();
+        (event.shiftKey ? buttons.at(-1) : buttons[0])?.focus();
+      }
+    } else if (!(event.target instanceof Node && loadingPanel.contains(event.target))) event.preventDefault();
+    return;
+  }
   if (event.code === 'Tab' && screen === 'match' && !event.repeat && !guide.open && !settings.dialog.open) { event.preventDefault(); toggleQuickMoves(); return; }
   if (guide.open || timeDialog.open || settings.dialog.open || onlineRoom.open || event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement ||
@@ -1818,6 +1963,9 @@ window.addEventListener('keydown', event => {
 window.addEventListener('keyup', event => held.delete(event.code));
 canvas.addEventListener('blur', () => clearInputs());
 window.addEventListener('pointerdown', () => audio.enableFromGesture());
+window.addEventListener('click', event => {
+  if (event.isTrusted && (screen === 'title' || screen === 'menu')) audio.enableFromGesture();
+}, { capture: true });
 canvas.addEventListener('click', () => { audio.enableFromGesture(); finishFeature(); });
 canvas.addEventListener('pointerdown', () => audio.enableFromGesture());
 function pauseOnHide() {

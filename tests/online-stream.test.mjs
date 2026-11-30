@@ -65,6 +65,62 @@ test('clients share snapshots, custom time and a persistent rematch lobby', { ti
   host.send({ type: 'rules', roundSeconds: 30, winsToFinish: 1 });
   await waitFor(() => guest.messages.some(message => message.type === 'lobby' && message.roundSeconds === 30));
   host.send({ type: 'start' });
+  const lastLobby = peer => peer.messages.findLast(message => message.type === 'lobby');
+  const first = await waitFor(() => lastLobby(guest)?.preparation);
+  const report = (peer, id, status) => peer.send({ type: 'asset-status', id, status });
+  assert.deepEqual(first.progress, [null, null]);
+  host.send({ type: 'asset-progress', id: first.id, completed: 2, total: 5 });
+  await waitFor(() => lastLobby(guest)?.preparation?.progress[0]?.completed === 2);
+  assert.deepEqual(lastLobby(guest).preparation.progress, [{ completed: 2, total: 5 }, null]);
+  assert.deepEqual(lastLobby(guest).preparation.status, ['loading', 'loading']);
+  host.send({ type: 'asset-progress', id: first.id, completed: 2, total: 8 });
+  await waitFor(() => lastLobby(guest)?.preparation?.progress[0]?.total === 8);
+  host.send({ type: 'asset-progress', id: first.id, completed: 1, total: 9 });
+  host.send({ type: 'asset-progress', id: first.id, completed: 3, total: 7 });
+  report(host, first.id, 'ready');
+  await waitFor(() => lastLobby(guest)?.preparation?.status[0] === 'ready');
+  assert.deepEqual(lastLobby(guest).preparation.progress[0], { completed: 2, total: 8 });
+  host.send({ type: 'arena', arena: 'star-station' });
+  await waitFor(() => lastLobby(guest)?.arena === 'star-station');
+  assert.equal(lastLobby(guest).preparation, null);
+  host.send({ type: 'start' });
+  for (const cancellingPeer of [guest, host]) {
+    const attempt = await waitFor(() => lastLobby(cancellingPeer)?.preparation);
+    cancellingPeer.send({ type: 'cancel-preparation', id: attempt.id });
+    await waitFor(() => peers.every(peer => lastLobby(peer)?.preparation === null));
+    for (const peer of peers) {
+      assert.deepEqual(lastLobby(peer).ready, [true, true]);
+      assert.equal(lastLobby(peer).arena, 'star-station');
+      report(peer, attempt.id, 'ready');
+    }
+    host.send({ type: 'start' });
+    await waitFor(() => peers.every(peer => lastLobby(peer)?.preparation));
+    cancellingPeer.send({ type: 'cancel-preparation', id: attempt.id });
+  }
+  const second = await waitFor(() => lastLobby(guest)?.preparation);
+  assert.notEqual(second.id, first.id);
+  guest.send({ type: 'asset-progress', id: first.id, completed: 5, total: 5 });
+  report(guest, first.id, 'ready');
+  report(host, second.id, 'ready');
+  await waitFor(() => lastLobby(guest)?.preparation?.status[0] === 'ready');
+  report(guest, second.id, 'failed');
+  await waitFor(() => lastLobby(host)?.preparation?.status[1] === 'failed');
+  assert.deepEqual(lastLobby(host).preparation.status, ['ready', 'failed']);
+  assert.deepEqual(lastLobby(host).preparation.progress, [null, null]);
+  guest.send({ type: 'retry-assets', id: second.id });
+  const third = await waitFor(() => {
+    const attempt = lastLobby(host)?.preparation;
+    return attempt && attempt.id !== second.id && attempt;
+  });
+  assert.deepEqual(third.status, ['loading', 'loading']);
+  report(host, third.id, 'ready');
+  report(guest, second.id, 'ready');
+  await waitFor(() => lastLobby(guest)?.preparation?.status[0] === 'ready');
+  await new Promise(resolve => setTimeout(resolve, 100));
+  for (const peer of peers) {
+    assert.ok(!peer.messages.some(message => ['start', 'frame'].includes(message.type)));
+  }
+  report(guest, third.id, 'ready');
   const start = await waitFor(() => guest.messages.find(message => message.type === 'start'));
   assert.equal(start.roundSeconds, 30);
   await waitFor(() => [...host.frames.values()].some(state => state.phase === 'fight'));
@@ -82,5 +138,8 @@ test('clients share snapshots, custom time and a persistent rematch lobby', { ti
   for (const [index, peer] of peers.entries()) peer.send({ type: 'select', lineup: [index ? 'gaga' : 'whale', null], ready: true, revision: 2 });
   await waitFor(() => guest.messages.slice(before).some(message => message.type === 'lobby' && message.ready.every(Boolean)));
   host.send({ type: 'start' });
+  const rematch = await waitFor(() => lastLobby(guest)?.preparation);
+  assert.notEqual(rematch.id, third.id);
+  for (const peer of peers) report(peer, rematch.id, 'ready');
   await waitFor(() => guest.messages.slice(before).some(message => message.type === 'start'));
 });

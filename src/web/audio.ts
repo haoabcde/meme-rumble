@@ -69,6 +69,8 @@ declare const __GAGA_SOUNDS__: Partial<Record<GagaSample, string>>;
 declare const __BANANA_SOUNDS__: Partial<Record<BananaSample, string>>;
 declare const __BGM_SOUNDS__: Partial<Record<'main' | 'menu', string>>;
 
+export type MenuMusicState = 'idle' | 'loading' | 'ready' | 'failed';
+
 type HitSound = NonNullable<HitFeedback['sound']> | 'medium';
 type Seat = CombatEvent['source'];
 type EmbeddedAudio = Readonly<Record<string, string>>;
@@ -287,9 +289,9 @@ function base64ToBuffer(encoded: string) {
   return Uint8Array.from(atob(payload), value => value.charCodeAt(0)).buffer;
 }
 
-function readAudioBytes(src: string): Promise<ArrayBuffer> {
+function readAudioBytes(src: string, options?: RequestInit): Promise<ArrayBuffer> {
   if (isAudioUrl(src)) {
-    return fetch(src).then(response => {
+    return fetch(src, options).then(response => {
       if (!response.ok) throw new Error('HTTP ' + response.status);
       return response.arrayBuffer();
     });
@@ -312,6 +314,8 @@ export class FightAudio {
   private bananaSamples = new Map<BananaSample, AudioBuffer>();
   private bgmSamples = new Map<'main' | 'menu', AudioBuffer>();
   private bgmLoading = new Set<'main' | 'menu'>();
+  private menuMusicState: MenuMusicState = 'idle';
+  onMenuMusicStateChange?: (state: MenuMusicState) => void;
   private samplesStarted = false;
   private bgmGains: Record<'main' | 'menu', number> = { main: .24, menu: .24 };
   private bgmActive = false;
@@ -399,14 +403,14 @@ export class FightAudio {
       this.levels.clear();
       this.reported.clear();
     }
+    const clips = new Set<string>();
+    for (const bank of banks) for (const { src } of Object.values(bank ?? {})) clips.add(src);
     this.ensureContext();
-    if (!this.context) return;
-    const pending: Promise<void>[] = [];
-    for (const bank of banks) for (const { src } of Object.values(bank ?? {})) {
-      const task = this.queueDecode(src);
-      if (task) pending.push(task);
-    }
-    await Promise.all(pending);
+    if (!this.context) return { failed: clips.size };
+    this.loadSamples(this.context);
+    const buffers = this.buffers;
+    await Promise.all([...clips].map(src => this.queueDecode(src)));
+    return { failed: [...clips].filter(src => !buffers.get(src)).length };
   }
 
   stopAll(stopBgm = true) {
@@ -420,7 +424,7 @@ export class FightAudio {
     if (stopBgm) {
       this.bgmActive = false;
       this.stopBgmPlayback();
-      this.bgmSamples.clear();
+      this.clearBgmSamples();
     } else {
       this.syncBgmDuck(false);
     }
@@ -429,7 +433,7 @@ export class FightAudio {
   setBgmActive(active: boolean) {
     if (this.bgmActive === active && (!active || this.bgmPlayback)) return;
     this.bgmActive = active;
-    if (!active) this.bgmSamples.clear();
+    if (!active) this.clearBgmSamples();
     this.syncBgm();
   }
 
@@ -438,8 +442,25 @@ export class FightAudio {
     if (this.bgmTrack === track) return;
     this.bgmTrack = track;
     this.stopBgmPlayback();
-    this.bgmSamples.clear();
+    this.clearBgmSamples();
     this.syncBgm();
+  }
+
+  retryMenuMusic() {
+    if (this.menuMusicState === 'failed') this.setMenuMusicState('idle');
+    this.enableFromGesture();
+    this.syncBgm();
+  }
+
+  private clearBgmSamples() {
+    this.bgmSamples.clear();
+    if (this.menuMusicState === 'ready') this.setMenuMusicState('idle');
+  }
+
+  private setMenuMusicState(state: MenuMusicState) {
+    if (this.menuMusicState === state) return;
+    this.menuMusicState = state;
+    this.onMenuMusicStateChange?.(state);
   }
 
   setPaused(value: boolean) {
@@ -452,7 +473,7 @@ export class FightAudio {
     if (!this.context || !this.activated) return;
     // Issue both requests even when the previous state change has not resolved yet.
     const change = this.paused ? this.context.suspend() : this.context.resume();
-    void change.catch(() => {});
+    void change.then(() => this.syncBgm()).catch(() => {});
   }
 
   private report(message: string, detail?: unknown) {
@@ -519,14 +540,16 @@ export class FightAudio {
   }
 
   private ensureContext() {
+    if (this.context) return;
     const AudioContextClass = globalThis.AudioContext ??
       (globalThis as typeof globalThis & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (this.context || !AudioContextClass) return;
+    if (!AudioContextClass) return 'unavailable';
     try {
       this.context = new AudioContextClass();
     } catch (error) {
+      if (error instanceof DOMException && error.name === 'NotAllowedError') return 'gesture-required';
       this.report('Unable to open an audio device', error);
-      return;
+      return 'unavailable';
     }
     this.output = this.context.createGain();
     this.sfx = this.context.createGain();
@@ -543,7 +566,7 @@ export class FightAudio {
     compressor.release.value = .18;
     this.output.connect(compressor).connect(this.context.destination);
     this.updateVolume();
-    this.loadSamples(this.context);
+    this.context.onstatechange = () => this.syncBgm();
   }
 
   enableFromGesture() {
@@ -551,8 +574,8 @@ export class FightAudio {
     this.ensureContext();
     if (!this.context) return;
     this.activated = true;
-    this.preload();
     this.applyPlaybackState();
+    this.preload();
     this.syncBgm();
   }
 
@@ -580,24 +603,41 @@ export class FightAudio {
   }
 
   private loadBgm(ctx: AudioContext, track: 'main' | 'menu') {
-    if (this.bgmLoading.has(track) || typeof __BGM_SOUNDS__ === 'undefined') return;
-    const src = __BGM_SOUNDS__[track];
-    if (!src) return;
+    if (this.bgmLoading.has(track)) return;
+    const src = typeof __BGM_SOUNDS__ === 'undefined' ? undefined : __BGM_SOUNDS__[track];
+    if (!src) {
+      if (track === 'menu') this.setMenuMusicState('failed');
+      return;
+    }
     this.bgmLoading.add(track);
-    void readAudioBytes(src).then(data => ctx.decodeAudioData(data)).then(buffer => {
-      this.bgmLoading.delete(track);
-      if (this.bgmTrack !== track || !this.bgmActive) return;
-      this.bgmSamples.clear();
-      this.bgmSamples.set(track, buffer);
-      if (typeof buffer.getChannelData === 'function' && buffer.numberOfChannels > 0) {
-        const stats = sampleLevel(Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i)));
-        this.bgmGains[track] = Math.min(.32, calibratedGain(stats, -24));
-      }
-      this.syncBgm();
-    }).catch(error => {
-      this.bgmLoading.delete(track);
-      this.report('Unable to load background music', error);
-    });
+    if (track === 'menu') this.setMenuMusicState('loading');
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25_000);
+    const bytes = readAudioBytes(src, { signal: controller.signal, priority: track === 'menu' ? 'high' : 'auto' });
+    const stopTimer = () => clearTimeout(timeout);
+    void bytes.then(stopTimer, stopTimer);
+    void bytes.then(data => ctx.decodeAudioData(data))
+      .then(buffer => {
+        if (this.bgmTrack !== track || !this.bgmActive) {
+          this.bgmLoading.delete(track);
+          if (track === 'menu') this.setMenuMusicState('idle');
+          return;
+        }
+        if (typeof buffer.getChannelData === 'function' && buffer.numberOfChannels > 0) {
+          const stats = sampleLevel(Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i)));
+          this.bgmGains[track] = Math.min(.32, calibratedGain(stats, -24));
+        }
+        this.bgmLoading.delete(track);
+        this.bgmSamples.set(track, buffer);
+        if (track === 'menu') this.setMenuMusicState('ready');
+        this.syncBgm();
+      })
+      .catch(error => {
+        this.bgmLoading.delete(track);
+        if (track === 'menu') this.setMenuMusicState('failed');
+        this.report('Unable to load ' + track + ' background music', error);
+      });
   }
 
   private stopBgmPlayback() {
@@ -633,14 +673,20 @@ export class FightAudio {
   }
 
   private syncBgm() {
+    const menu = this.bgmTrack === 'menu';
+    const shouldPrepareMenu = this.bgmActive && this.enabled && menu && this.menuMusicState !== 'failed';
+    if (shouldPrepareMenu && this.ensureContext() === 'unavailable') this.setMenuMusicState('failed');
     const ctx = this.context;
     const bus = this.bgm;
     const buffer = this.bgmSamples.get(this.bgmTrack);
-    if (this.bgmActive && this.activated && this.enabled && ctx && !buffer) this.loadBgm(ctx, this.bgmTrack);
+    if (this.bgmActive && this.enabled && ctx && !buffer && (menu ? shouldPrepareMenu : this.activated)) {
+      this.loadBgm(ctx, this.bgmTrack);
+    }
     if (!this.bgmActive || !this.activated || !this.enabled || !ctx || !bus || !buffer) {
       this.stopBgmPlayback();
       return;
     }
+    if (ctx.state !== 'running' || this.paused) return;
     const ducked = this.hasSpecialMusic();
     if (this.bgmPlayback) {
       this.syncBgmDuck(ducked);

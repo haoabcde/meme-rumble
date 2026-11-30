@@ -9,12 +9,17 @@ export type OnlineLineup = [string, string | null];
 type OnlineRules = { roundSeconds: number; winsToFinish: number };
 type RelayView = Pick<RelaySession, 'indices' | 'eliminated' | 'generation' | 'history' | 'phase' | 'winner'>;
 
+export type PreparationStatus = 'loading' | 'ready' | 'failed';
+
+export type PreparationProgress = { completed: number; total: number };
+
 export interface OnlineLobby extends OnlineRules {
   type: 'lobby';
   seat: 0 | 1;
   lineups: Duo<OnlineLineup>;
   format: OnlineFormat;
   ready: Duo<boolean>;
+  preparation: { id: string; status: Duo<PreparationStatus>; progress: Duo<PreparationProgress | null> } | null;
   arena: string;
   revision: number;
 }
@@ -63,6 +68,9 @@ export class OnlineRoom {
   private join = document.querySelector<HTMLButtonElement>('#online-join')!;
   private code = document.querySelector<HTMLInputElement>('#online-code')!;
   private selectionRevision = 0;
+  private preparationId?: string;
+  private pendingProgress?: PreparationProgress;
+  private progressTimer?: number;
   private active = false;
   private finished = false;
 
@@ -120,6 +128,37 @@ export class OnlineRoom {
     this.sendLobby({ type: 'start' });
   }
 
+  reportPreparationProgress(id: string, completed: number, total: number) {
+    if (id !== this.preparationId) return;
+    this.pendingProgress = { completed, total };
+    this.progressTimer ??= window.setTimeout(() => this.flushProgress(id), 250);
+  }
+
+  private flushProgress(id?: string) {
+    window.clearTimeout(this.progressTimer);
+    this.progressTimer = undefined;
+    if (id && id === this.preparationId && this.pendingProgress) {
+      this.sendLobby({ type: 'asset-progress', id, ...this.pendingProgress });
+    }
+    this.pendingProgress = undefined;
+  }
+
+  reportPreparation(id: string, status: 'ready' | 'failed') {
+    if (id !== this.preparationId) return;
+    this.flushProgress(id);
+    this.sendLobby({ type: 'asset-status', id, status });
+  }
+
+  cancelPreparation(id: string) {
+    if (id !== this.preparationId) return;
+    this.flushProgress();
+    this.sendLobby({ type: 'cancel-preparation', id });
+  }
+
+  retryPreparation(id: string) {
+    this.sendLobby({ type: 'retry-assets', id });
+  }
+
   returnToLobby() {
     this.sendLobby({ type: 'return-lobby' });
   }
@@ -136,6 +175,8 @@ export class OnlineRoom {
     this.active = false;
     this.finished = false;
     this.selectionRevision = 0;
+    this.flushProgress();
+    this.preparationId = undefined;
     socket?.close();
   }
 
@@ -181,10 +222,17 @@ export class OnlineRoom {
         this.status.textContent = '把房间码发给好友，等对方加入。';
       } else if (packet.type === 'lobby') {
         if (packet.revision < this.selectionRevision) return;
+        this.finished = false;
+        if (packet.preparation?.id !== this.preparationId) {
+          this.flushProgress();
+          this.preparationId = packet.preparation?.id;
+        }
         this.active = true;
         this.dialog.close();
         this.onLobby(packet);
       } else if (packet.type === 'start') {
+        this.flushProgress();
+        this.preparationId = undefined;
         this.active = true;
         this.dialog.close();
         this.onStart(packet);

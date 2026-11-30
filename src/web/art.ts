@@ -1,3 +1,4 @@
+import { assetImage, decodeImage, prepareImageGroup } from './image-loader.js';
 import arcade from '../../assets/ui/arcade.webp';
 import comic from '../../assets/ui/comic-paper.webp';
 import gagaActions from '../../assets/fighters/gaga-original-handdrawn-v1/motion/registered/gaga-actions.webp';
@@ -33,7 +34,6 @@ import broadcastKit from '../../assets/arenas/broadcast-kit.webp';
 import { roster } from '../content/roster.js';
 import type { ActionDefinition, ArenaDefinition, FighterAction, FighterState, HitReaction, Projectile, ProjectileDefinition, Turret, TurretKind } from '../core/types.js';
 import { isAttack } from '../core/types.js';
-import { decodeImage } from './image-loader.js';
 import { turretFrame } from '../core/turret.js';
 import { summonAtlas } from './dijiang.js';
 import { gagaActionIds } from '../content/fighters/gaga.js';
@@ -47,10 +47,9 @@ function fighterSources(kind: 'portrait' | 'motion'): Record<string, string> {
 export const fighterArt = fighterSources('portrait');
 export const arenaArt = { dorm, court, harbor, station, ring };
 
-function loadImages(sources: Record<string, string>) {
+function loadImages(sources: Record<string, string>, arenaGroups = false) {
   return Object.fromEntries(Object.entries(sources).map(([id, src]) => {
-    const image = new Image();
-    image.src = src;
+    const image = assetImage(src, arenaGroups ? 'arena:' + id : undefined);
     return [id, image];
   }));
 }
@@ -59,12 +58,13 @@ export const sprites = loadImages(fighterArt);
 export const motionArt = loadImages(Object.fromEntries(roster.map(({ fighter, art }) =>
   [fighter.id, __FIGHTER_IMAGES__[art.motion]])));
 export const backgrounds = {
-  ...loadImages(arenaArt) as Record<keyof typeof arenaArt, HTMLImageElement>,
+  ...loadImages(arenaArt, true) as Record<keyof typeof arenaArt, HTMLImageElement>,
   broadcast: undefined
 };
-export const { ringPerformers } = loadImages({ ringPerformers: ringCast });
-export const { dockProps: harborProps, gantry: harborGantry } = loadImages({ dockProps, gantry });
-export const stageKits = loadImages({ dorm: dormKit, court: courtKit, station: stationKit, broadcast: broadcastKit });
+export const ringPerformers = assetImage(ringCast, 'arena:ring');
+export const harborProps = assetImage(dockProps, 'arena:harbor');
+export const harborGantry = assetImage(gantry, 'arena:harbor');
+export const stageKits = loadImages({ dorm: dormKit, court: courtKit, station: stationKit, broadcast: broadcastKit }, true);
 interface ActionPose {
   x: number;
   y: number;
@@ -94,8 +94,7 @@ const reactionPoses: Record<HitReaction['kind'], [ActionPose, ActionPose, Action
   ]
 };
 
-const reactionAtlas = new Image();
-reactionAtlas.src = gagaReactions;
+const reactionAtlas = assetImage(gagaReactions, 'gaga');
 
 export function gagaReactionPose(reaction: HitReaction, vy: number) {
   if (!reactionAtlas.naturalWidth) return undefined;
@@ -179,41 +178,27 @@ const gagaPolePoses: Map<string, ReturnType<typeof poleFrame>[]> = new Map([
   ]]
 ]);
 
-const poleBodyAtlas = new Image();
-poleBodyAtlas.src = gagaPoleAttacks;
-const poleLaunchAtlas = new Image();
-poleLaunchAtlas.src = gagaPoleLaunch;
-const airPoleAtlas = new Image();
-airPoleAtlas.src = gagaAirPole;
-const terminalAtlas = new Image();
-terminalAtlas.src = gagaTurretTerminal;
-const deployAtlas = new Image();
-deployAtlas.src = gagaTurretDeploy;
-const howitzerAtlas = new Image();
-howitzerAtlas.src = gagaHowitzerDeploy;
-const poleSprite = new Image();
-poleSprite.src = gagaPole;
-const polePlantAtlas = new Image();
-polePlantAtlas.src = gagaPolePlant;
-const baseAtlas = new Image();
-baseAtlas.src = gagaBase;
-const swordAtlas = new Image();
-swordAtlas.src = gagaSword;
-const swordWaveAtlas = new Image();
-swordWaveAtlas.src = gagaSwordWave;
-const crystalSpireAtlas = new Image();
-crystalSpireAtlas.src = gagaCrystalSpire;
-const xiraniteAtlas = new Image();
-xiraniteAtlas.src = gagaXiranite;
-const diveAtlas = new Image();
-diveAtlas.src = gagaDive;
+const poleBodyAtlas = assetImage(gagaPoleAttacks, 'gaga');
+const poleLaunchAtlas = assetImage(gagaPoleLaunch, 'gaga');
+const airPoleAtlas = assetImage(gagaAirPole, 'gaga');
+const terminalAtlas = assetImage(gagaTurretTerminal, 'gaga');
+const deployAtlas = assetImage(gagaTurretDeploy, 'gaga');
+const howitzerAtlas = assetImage(gagaHowitzerDeploy, 'gaga');
+const poleSprite = assetImage(gagaPole, 'gaga');
+const polePlantAtlas = assetImage(gagaPolePlant, 'gaga');
+const baseAtlas = assetImage(gagaBase, 'gaga');
+const swordAtlas = assetImage(gagaSword, 'gaga');
+const swordWaveAtlas = assetImage(gagaSwordWave, 'gaga');
+const crystalSpireAtlas = assetImage(gagaCrystalSpire, 'gaga');
+const xiraniteAtlas = assetImage(gagaXiranite, 'gaga');
+const diveAtlas = assetImage(gagaDive, 'gaga');
 
 export async function prepareFighterArt(ids: readonly string[]) {
-  const images = ids.flatMap(id => [sprites[id], motionArt[id], ...(id === 'gaga' ? [baseAtlas] : [])]);
-  await Promise.all(images.map(image => {
-    image.fetchPriority = 'high';
-    return decodeImage(image);
-  }));
+  await Promise.all([
+    prepareImageGroup('common'),
+    ...ids.flatMap(id => [sprites[id], motionArt[id]].filter(Boolean).map(decodeImage)),
+    ...ids.map(prepareImageGroup)
+  ]);
 }
 
 const swordWaveFrames = [
@@ -628,12 +613,9 @@ const gagaSpecialPoses: Partial<Record<string, [ActionPose, ActionPose, ActionPo
   ]
 };
 
-const actionAtlas = new Image();
-actionAtlas.src = gagaActions;
-const comboAtlas = new Image();
-comboAtlas.src = gagaCombo;
-const finishAtlas = new Image();
-finishAtlas.src = gagaFinish;
+const actionAtlas = assetImage(gagaActions, 'gaga');
+const comboAtlas = assetImage(gagaCombo, 'gaga');
+const finishAtlas = assetImage(gagaFinish, 'gaga');
 
 const summonFinish = pose(936, 519, 423, 488, 1128);
 
