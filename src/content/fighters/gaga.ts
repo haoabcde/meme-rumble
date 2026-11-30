@@ -120,7 +120,7 @@ export const gagaTurretActions: SignatureMove[] = [
     id: gagaActionIds.grenade, name: '榴弹', slot: 'C', posture: 'any', linkOnly: true,
     startup: 0, active: 1, recovery: 0,
     hitbox: { x: 0, y: 0, w: 0, h: 0 }, hitTimeline: [],
-    projectile: { kind: 'grenade', blastRadius: 145, x: 32, y: -101, vx: 11.5, vy: -13, gravity: .84, reach: 0, radius: 8 },
+    projectile: { kind: 'grenade', blastRadius: 145, x: 32, y: -101, vx: 23, vy: -13, gravity: .84, reach: 0, radius: 8 },
     damage: 90, hitstun: 20, blockstun: 10, guardCost: 13, push: 12, lift: 0, knockdown: true,
     stop: 3, advance: 0, impact: 'heavy', pose: 'strike'
   },
@@ -195,7 +195,7 @@ export const gagaSpecials: NormalMove[] = [
     startup: 13, active: 4, recovery: 19,
     hitbox: { x: 24, y: -91, w: 61, h: 80 },
     damage: 105, hitstun: 23, blockstun: 14, guardCost: 22, push: 14, lift: 0,
-    stop: 5, advance: 7, advanceFrom: 7, activeAdvance: 32, pose: 'sweep', swingOnActive: true
+    stop: 5, advance: 7, advanceFrom: 7, activeAdvance: 53.25, pose: 'sweep', swingOnActive: true
   }
 ];
 

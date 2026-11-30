@@ -1311,7 +1311,7 @@ function explodeProjectile(state: MatchState, config: MatchConfig, action: Actio
 }
 
 function advanceProjectile(state: MatchState, config: MatchConfig, projectile: Projectile,
-  action: ActionDefinition, nextX: number, nextY: number, contacts: Contact[], events: CombatEvent[]) {
+  action: ActionDefinition, nextX: number, nextY: number, contacts: Contact[], events: CombatEvent[], previous?: Duo<Position>) {
   const { arena } = config;
   const { source, facing } = projectile;
   const next = { x: clamp(nextX, arena.left, arena.right), y: nextY };
@@ -1330,7 +1330,13 @@ function advanceProjectile(state: MatchState, config: MatchConfig, projectile: P
   let hit: { box: Box; time: number } | undefined;
   if (kind !== 'grenade' && kind !== 'sheer-heart' && !projectile.connected && !protectedFromHit(state, config, target)) {
     for (const box of contactHurtboxes(state, config, target)) {
-      const time = segmentBoxTime(projectile, next, box, radius, halfWidth);
+      // Sweep relative to a dashing defender as well as the projectile, so
+      // opposite high-speed movement cannot skip an overlap between ticks.
+      const from = previous && defender.dashActive ? {
+        x: projectile.x + defender.x - previous[target].x,
+        y: projectile.y + defender.y - previous[target].y
+      } : projectile;
+      const time = segmentBoxTime(from, next, box, radius, halfWidth);
       if (time !== undefined && (!hit || time < hit.time)) hit = { box, time };
     }
   }
@@ -1452,7 +1458,7 @@ function advanceProjectile(state: MatchState, config: MatchConfig, projectile: P
   return true;
 }
 
-function moveProjectiles(state: MatchState, config: MatchConfig, contacts: Contact[], events: CombatEvent[]) {
+function moveProjectiles(state: MatchState, config: MatchConfig, contacts: Contact[], events: CombatEvent[], previous: Duo<Position>) {
   state.projectiles = state.projectiles.filter(projectile => {
     const action = config.fighters[projectile.source].actions.filter(isAttack).find(move => move.id === projectile.actionId);
     if (!action?.projectile) return false;
@@ -1512,7 +1518,7 @@ function moveProjectiles(state: MatchState, config: MatchConfig, contacts: Conta
       }
     }
     const flies = advanceProjectile(state, config, projectile, action,
-      projectile.x + projectile.vx, projectile.y + projectile.vy, contacts, events);
+      projectile.x + projectile.vx, projectile.y + projectile.vy, contacts, events, previous);
     projectile.vy += action.projectile.gravity;
     if (projectile.locked !== undefined) {
       projectile.locked++;
@@ -1663,8 +1669,10 @@ function settle(state: MatchState, config: MatchConfig, contacts: Contact[], eve
   const broken = new Set<0 | 1>();
   contacts = contacts.map(contact => {
     if (!contact.action.guardBreaker) return contact;
-    if ((config.fighters[contact.target].id === 'frog' && frogCrouching(state.fighters[contact.target])) ||
-        (config.fighters[contact.target].id === 'whale' && contact.counterAction)) return contact;
+    if (config.fighters[contact.target].id === 'frog' && frogCrouching(state.fighters[contact.target])) {
+      return { ...contact, blocked: false, counterAction: undefined, action: { ...contact.action, knockdown: true } };
+    }
+    if (config.fighters[contact.target].id === 'whale' && contact.counterAction) return contact;
     const defender = state.fighters[contact.target];
     if (defender.guarding || frogCrouching(defender) || counterForContact(state, config, contact.target) || defender.dashActive) {
       defender.guard = 0;
@@ -1679,9 +1687,10 @@ function settle(state: MatchState, config: MatchConfig, contacts: Contact[], eve
     return { ...contact, blocked:false, counterAction:undefined };
   });
   const evaded=new Set<0|1>();
+  const breakerTargets = new Set(contacts.filter(contact => contact.action.guardBreaker).map(contact => contact.target));
   for(const contact of contacts){
     const {target,source}=contact,defender=state.fighters[target];
-    if(!contact.groundedRice&&!evaded.has(target)&&config.fighters[target].id==='frog'&&frogCrouching(defender)){
+    if(!breakerTargets.has(target)&&!contact.groundedRice&&!evaded.has(target)&&config.fighters[target].id==='frog'&&frogCrouching(defender)){
       warpFrog(state,config,target,source,'behind');evaded.add(target);
       events.push({kind:'parry',source:target,x:contact.x,y:contact.y,direction:defender.facing,impactTier:'parry'});
     }
@@ -2166,7 +2175,7 @@ export function step(state: MatchState, inputs: Duo<InputFrame>, config: MatchCo
   for (const event of events.slice(beforeTurrets)) {
     if (event.kind === 'turret-ready') collectBlastContact(state, config, event, buildWave, contacts);
   }
-  moveProjectiles(state, config, contacts, events);
+  moveProjectiles(state, config, contacts, events, previous);
   for (const seat of seats) {
     const f = state.fighters[seat];
     const act = attackFor(config, state, seat);

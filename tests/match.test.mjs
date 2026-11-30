@@ -574,7 +574,7 @@ test('both players can dash on ground and in air with zero guard without spendin
   }
 });
 
-test('public dash crosses fighters and avoids melee and entities through its last movement tick', () => {
+test('optional invulnerable dash crosses fighters and avoids melee and entities through its last movement tick', () => {
   const reach = { x: -260, y: -110, w: 520, h: 110 };
   const attack = {
     ...baseline.actions[0], slot: 'B', id: 'dash-test-together',
@@ -590,6 +590,7 @@ test('public dash crosses fighters and avoids melee and entities through its las
   for (const seat of [0, 1]) {
     const source = 1 - seat;
     const settings = trainingOn(arenas[0]);
+    settings.rules = { ...settings.rules, dashInvulnerable: true };
     settings.fighters[source] = { ...baseline, actions: [...baseline.actions, attack] };
     const state = begin(settings);
     closeDistance(state);
@@ -622,6 +623,37 @@ test('public dash crosses fighters and avoids melee and entities through its las
     assert.deepEqual(impacts.map(event => [event.kind, event.amount]), [['hit', 20], ['hit', 36]]);
     assert.equal(fighter.hp, baseline.maxHp - 56);
     assert.equal(state.entities.length, 0);
+  }
+});
+
+test('each character can be struck while dashing on the ground and in the air', () => {
+  const attack = { ...baseline.actions[0], id: 'dash-hit-test', slot: 'B', startup: 0, active: 8,
+    hitbox: { x: -400, y: -400, w: 800, h: 400 }, advance: 0, damage: 20, stop: 0 };
+  for (const { fighter } of roster) for (const airborne of [false, true]) {
+    const settings = trainingOn(arenas.at(-1));
+    settings.fighters = [fighter, { ...baseline, actions: [...baseline.actions, attack] }];
+    const state = begin(settings); closeDistance(state);
+    const actor = state.fighters[0];
+    if (airborne) { actor.ground = null; actor.y -= 100; actor.vy = 0; }
+    const events = step(state, [input(['dash'], 1), input(['B'])], settings);
+    assert.ok(events.some(event => event.kind === 'dash'), fighter.id);
+    assert.ok(events.some(event => event.kind === 'hit' && event.source === 1), `${fighter.id} airborne=${airborne}`);
+    assert.ok(actor.hp < fighter.maxHp);
+  }
+});
+
+test('a fast projectile does not tunnel through a fighter dashing in the opposite direction', () => {
+  const shot = { ...baseline.actions[0], id: 'dash-crossing-shot', slot: 'B', damage: 20,
+    projectile: { kind: 'bolt', x: 0, y: 0, vx: 80, vy: 0, gravity: 0, reach: 0, radius: 3 } };
+  for (const airborne of [false, true]) {
+    const settings = trainingOn(arenas.at(-1));
+    settings.fighters = [baseline, { ...baseline, actions: [...baseline.actions, shot] }];
+    const state = begin(settings), fighter = state.fighters[0];
+    if (airborne) { fighter.ground = null; fighter.y -= 100; fighter.vy = 0; }
+    state.projectiles.push({ actionId: shot.id, source: 1, facing: -1,
+      x: fighter.x - 20, y: fighter.y - 70, vx: -80, vy: 0, connected: false });
+    const events = step(state, [input(['dash'], 1), NEUTRAL], settings);
+    assert.ok(events.some(event => event.kind === 'hit' && event.source === 1), `airborne=${airborne}`);
   }
 });
 

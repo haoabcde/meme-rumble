@@ -8,7 +8,7 @@ export const rules: Ruleset = {
   guardDelay: 60,
   guardBreak: 45,
   dashGuardCost: { ground: 0, air: 0 },
-  dashInvulnerable: true,
+  dashInvulnerable: false,
   dashPassThrough: true,
   airDashPauseGravity: true,
   inputBuffer: 6,

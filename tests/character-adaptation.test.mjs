@@ -947,7 +947,7 @@ test('Gaga up + J rushes forward before launching, with no damage during the rus
   assert.equal(defender.vy, -14);
 });
 
-test('Gaga down + J exits guard and slides 170 units in either facing direction', () => {
+test('Gaga down + J exits guard and slides 255 units in either facing direction', () => {
   for (const direction of [-1, 1]) {
     const state = begin(gagaConfig);
     const [attacker, defender] = state.fighters;
@@ -959,7 +959,7 @@ test('Gaga down + J exits guard and slides 170 units in either facing direction'
     assert.equal(attacker.attack.id, gagaActionIds.slide);
     assert.equal(attacker.guarding, false);
     stepFor(state, 38, [NEUTRAL, NEUTRAL], gagaConfig);
-    assert.equal(attacker.x, 1900 + 170 * direction);
+    assert.equal(attacker.x, 1900 + 255 * direction);
     assert.equal(defender.hp, 1000);
   }
 });
@@ -998,7 +998,7 @@ test('Gaga can hit a distant target once during the long slide and stays inside 
   const state = begin(gagaConfig);
   const [attacker, defender] = state.fighters;
   defender.x = gagaConfig.arena.right;
-  attacker.x = defender.x - 150;
+  attacker.x = defender.x - 230;
   step(state, [input(['A'], 0, 1), NEUTRAL], gagaConfig);
   const hits = stepFor(state, 65, [NEUTRAL, NEUTRAL], gagaConfig).filter(event => event.kind === 'hit');
   assert.deepEqual(hits.map(event => event.amount), [105]);
@@ -1560,7 +1560,7 @@ test('cannon shells arc, explode on impact and lose damage at range, and both tu
   assert.equal(fire('howitzer', 0), 90);
   assert.ok(fire('howitzer', 104) < 90 && fire('howitzer', 104) > 0);
   assert.equal(fire('howitzer', 250), 0);
-  assert.equal(fire('howitzer', 0, 1610), 0);
+  assert.ok(fire('howitzer', 0, 1610) > 0);
 });
 
 test('normal turret bullets hit standing and airborne fighters without forcing knockdown', () => {

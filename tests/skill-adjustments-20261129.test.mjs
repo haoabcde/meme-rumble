@@ -84,11 +84,13 @@ test('every fighter is rooted by grounded enemy rice across both dash directions
  }
 });
 
-test('dash invulnerability still avoids airborne rice; a high air dash does not touch floor rice',()=>{
+test('dash can be hit by airborne rice while a high air dash avoids floor rice',()=>{
  for(const airborne of [false,true]){
   const {state,config}=fixture([whale.fighter,frog.fighter]),actor=state.fighters[1];actor.x=1800;
   if(!airborne){actor.y=500;actor.ground=null;}
   state.entities=[{id:1,owner:0,slot:'B',definition:rice,x:1800,y:airborne?730:795,vx:0,vy:0,facing:1,age:20,grounded:!airborne,support:!airborne?'floor':undefined}];
-  step(state,[NEUTRAL,command(['dash'],1)],config);assert.equal(actor.bindUntil,undefined);assert.equal(actor.hp,1000);
+  step(state,[NEUTRAL,command(['dash'],1)],config);
+  if(airborne){assert.ok(actor.bindUntil>state.arenaFrame);assert.ok(actor.hp<1000);}
+  else {assert.equal(actor.bindUntil,undefined);assert.equal(actor.hp,1000);}
  }
 });

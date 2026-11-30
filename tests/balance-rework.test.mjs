@@ -402,7 +402,7 @@ test('rebound directional skills select the same actions on both sides', () => {
   }
 });
 
-test('team guard breakers still defeat Gaga while authored Whale and Frog counters intercept', () => {
+test('guard breakers defeat Gaga guard and knock down crouching Frog while Whale counters intercept', () => {
   const opponents = [
     [frog.fighter, hold('C', ['C']), hold('C'), 'frog-crouch'],
     [whale.fighter, { pressed: [], x: 0, y: 1 }, { pressed: [], x: 0, y: 1 }, null],
@@ -423,6 +423,9 @@ test('team guard breakers still defeat Gaga while authored Whale and Frog counte
       if(defenderDefinition.id==='gaga'){
        assert.ok(events.some(e=>e.kind==='hit'),label);assert.ok(events.some(e=>e.kind==='break'),label);
        assert.equal(events.some(e=>e.kind==='parry'),false,label);assert.ok(defender.hp<defenderDefinition.maxHp,label);
+      }else if(defenderDefinition.id==='frog'){
+       assert.ok(events.some(e=>e.kind==='hit'),label);assert.equal(events.some(e=>e.kind==='parry'),false,label);
+       assert.ok(defender.hp<defenderDefinition.maxHp,label);assert.ok(defender.recovery,label);
       }else{assert.ok(events.some(e=>e.kind==='parry'&&e.source===1),label);assert.equal(defender.hp,1000,label);}
     }
   }
