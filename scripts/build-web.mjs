@@ -37,7 +37,7 @@ async function bundleEntry(entry, audio = fighterAudio) {
     platform: 'browser',
     format: 'iife',
     target: 'es2022',
-    loader: { '.webp': 'dataurl', '.png': 'dataurl' },
+    loader: { '.webp': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl' },
     define: {
       __FIGHTER_IMAGES__: JSON.stringify(fighterImages),
       __FIGHTER_AUDIO__: JSON.stringify(audio),
