@@ -630,3 +630,22 @@ test('background music loops when active, ducks for ultimate music, and survives
   assert.equal(bgm.stopped, true);
   assert.equal(audio.bgmSamples.size, 0);
 });
+
+test('background music and sound banks decode raw base64 payloads containing slashes without fetch', async t => {
+  const previousBgm = globalThis.__BGM_SOUNDS__;
+  globalThis.__BGM_SOUNDS__ = { main: '//4P', menu: '//4P' };
+  t.after(() => {
+    if (previousBgm === undefined) delete globalThis.__BGM_SOUNDS__;
+    else globalThis.__BGM_SOUNDS__ = previousBgm;
+  });
+  const { audio, context } = audioFixture(t, [undefined, undefined], {});
+  audio.bgmVolume = 0.5;
+  audio.setBgmTrack('menu');
+  audio.setBgmActive(true);
+  await Promise.resolve();
+  await finishPreload(context);
+  await Promise.resolve();
+  const bgm = context.clips.find(clip => clip.buffer?.marker === 255);
+  assert.ok(bgm);
+  assert.equal(bgm.loop, true);
+});

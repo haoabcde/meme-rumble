@@ -5,6 +5,7 @@ import type { Summon } from '../core/types.js';
 import { dijiangBurialTip } from './camera.js';
 import { drawFocusLines, drawPoseFlash } from './cutin-art.js';
 import { easeIn, easeOut, easeOutBack, fadeSince } from './cinematics.js';
+import { drawPixelFx } from './pixel-fx.mjs';
 
 export const dijiangImpactLife = 84;
 
@@ -303,7 +304,7 @@ export function drawDijiangPressure(ctx: CanvasRenderingContext2D, x: number, y:
   ctx.translate(x, y);
   ctx.scale(1, .17);
   ctx.globalAlpha = strength;
-  const radius = 260 + (1 - progress) * 140;
+  const radius = 520 + (1 - progress) * 280;
   const floorShadow = ctx.createRadialGradient(0, 0, radius * .12, 0, 0, radius);
   floorShadow.addColorStop(0, '#100d1bf9');
   floorShadow.addColorStop(.55, '#100d1bc4');
@@ -311,6 +312,13 @@ export function drawDijiangPressure(ctx: CanvasRenderingContext2D, x: number, y:
   ctx.fillStyle = floorShadow;
   ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
   ctx.restore();
+
+  const fxAlpha = fade * (reducedMotion ? .52 : .9);
+  drawPixelFx(ctx, 'rays', x, y + 8, .35 + progress * 1.35, 3.6, 'both', true, fxAlpha * .66);
+  drawPixelFx(ctx, 'pillarTall', x, y + 6, progress * .95, 3.3, 'both', 'blue', fxAlpha * (.55 + progress * .35));
+  if (fade === 1) {
+    drawPixelFx(ctx, 'smite', x, y + 6, .14 + progress * .4, 3.2, 'both', true, fxAlpha * (.45 + progress * .55));
+  }
 }
 
 function drawDiveWind(ctx: CanvasRenderingContext2D, tip: { x: number; y: number },
@@ -403,7 +411,11 @@ export function drawDijiang(ctx: CanvasRenderingContext2D, summon: Summon,
       shipArt.naturalWidth * scale, shipArt.naturalHeight * scale);
   }
   ctx.restore();
-  if (falling) drawDiveWind(ctx, tip, length, facing, progress, reducedMotion);
+  if (falling) {
+    drawDiveWind(ctx, tip, length, facing, progress, reducedMotion);
+    drawPixelFx(ctx, 'sun', tip.x, tip.y - 48, progress * 1.5, 2.2 + progress * 1.3, 'both', 'blue',
+      (reducedMotion ? .45 : .78) * (.45 + progress * .55));
+  }
 }
 
 function drawBlastShape(ctx: CanvasRenderingContext2D, width: number, height: number) {
@@ -466,7 +478,7 @@ const groundCracks = [
 ];
 
 export function drawDijiangGround(ctx: CanvasRenderingContext2D, age: number, left: number, right: number) {
-  const span = 57 + 174 * Math.min(1, age / 11);
+  const span = (57 + 174 * Math.min(1, age / 11)) * 2;
   ctx.save();
   ctx.beginPath();
   ctx.rect(left, -2, right - left, 48);
@@ -495,31 +507,34 @@ export function drawDijiangImpact(ctx: CanvasRenderingContext2D, age: number, re
   ctx.save();
   const opacity = ctx.globalAlpha;
   if (age < 15) {
-    const glow = ctx.createRadialGradient(0, -32, 12, 0, -32, 285 + age * 10);
+    const glow = ctx.createRadialGradient(0, -64, 24, 0, -64, 570 + age * 20);
     glow.addColorStop(0, '#fff0b8de');
     glow.addColorStop(.46, '#f38b4060');
     glow.addColorStop(1, '#ed634700');
     ctx.globalAlpha = opacity * (1 - age / 15) * (reducedMotion ? .36 : .88);
     ctx.fillStyle = glow;
-    ctx.fillRect(-450, -492, 900, 900);
+    ctx.fillRect(-900, -984, 1800, 1800);
   }
   for (const delay of [0, 4]) {
     const wave = (age - delay) / 21;
     if (wave < 0 || wave >= 1) continue;
-    const spread = 65 + (delay ? 452 : 604) * (1 - (1 - wave) ** 2);
+    const spread = (65 + (delay ? 452 : 604) * (1 - (1 - wave) ** 2)) * 2;
     ctx.globalAlpha = opacity * (1 - wave) ** 1.3 * (delay ? .52 : 1);
     ctx.strokeStyle = delay ? '#e99d64' : '#ffe9b6';
-    ctx.lineWidth = (delay ? 5 : 10) * (1 - wave) + 1;
+    ctx.lineWidth = ((delay ? 5 : 10) * (1 - wave) + 1) * 1.5;
     ctx.beginPath();
-    ctx.ellipse(0, -2, spread, 9 + spread * .072, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -2, spread, 18 + spread * .072, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
   ctx.globalAlpha = opacity;
   drawImpactDust(ctx, age, reducedMotion);
+  const fxAlpha = opacity * (reducedMotion ? .62 : 1);
+  drawPixelFx(ctx, 'pillarTall', 0, 10, .35 + age / 42, 3.8, 'both', true, fxAlpha * .88);
+  drawPixelFx(ctx, 'burst', 0, -18, .22 + age / 48, 3.4, 'both', 'blue', fxAlpha * .84);
   if (age < 17) {
     const burst = age / 17;
-    const width = 140 + 175 * (1 - (1 - burst) ** 2);
-    const height = 154 + 124 * burst;
+    const width = (140 + 175 * (1 - (1 - burst) ** 2)) * 2;
+    const height = (154 + 124 * burst) * 2;
     ctx.globalAlpha = opacity * (1 - burst) ** .9 * (reducedMotion ? .68 : 1);
     ctx.fillStyle = '#9b4440';
     drawBlastShape(ctx, width * 1.12, height * .81);
@@ -530,6 +545,8 @@ export function drawDijiangImpact(ctx: CanvasRenderingContext2D, age: number, re
     ctx.fillStyle = '#fff0c0';
     drawBlastShape(ctx, width * .47, height * .61);
   }
+  drawPixelFx(ctx, 'thunder', 0, 8, .16 + age / 44, 3.9, 'both', 'blue', fxAlpha * .95);
+  drawPixelFx(ctx, 'smite', 0, 12, .54 + age / 46, 4.1, 'both', true, fxAlpha * .95);
   if (age < 44) {
     for (const side of [-1, 1]) {
       for (let i = 0; i < (reducedMotion ? 7 : 17); i++) {

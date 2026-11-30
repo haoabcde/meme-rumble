@@ -1328,7 +1328,7 @@ test('the oversized dive mirrors diagonally and aligns the ship nose with the im
   const target = { x: 1360, y: 920 };
   const length = frameDijiangLength(viewport, camera);
   const projectedWidth = length * Math.cos(dijiangPitch) * camera.zoom;
-  assert.ok(Math.abs(projectedWidth / viewport.width - 1.36 * Math.cos(dijiangPitch)) < .001);
+  assert.ok(Math.abs(projectedWidth / viewport.width - 2.72 * Math.cos(dijiangPitch)) < .001);
   const rightDive = { ...target, rise: 700, facing: 1 };
   const leftDive = { ...rightDive, facing: -1 };
   const right = dijiangTip(rightDive, 0);

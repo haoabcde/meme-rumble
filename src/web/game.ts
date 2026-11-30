@@ -90,7 +90,6 @@ const moveUses: Record<string, string> = {
   'banana-cry-recharge': '按住回泪',
   'banana-jo-awaken': '觉醒 JO 形态',
   'banana-the-world': '时停绝杀',
-  'banana-close-burst': '近身解围',
   'open-source': '水潭控场',
   'frog-ascend': '限时强化',
   'banana-tilting-tear-sea': '推墙控场',
@@ -539,9 +538,10 @@ function actionNeedsHold(action: FighterAction) {
   return (isAttack(action) && Boolean(action.channel)) || action.id === 'frog-crouch';
 }
 
-function directMoves(fighter: FighterDefinition, move: MovePrompt) {
+function directMoves(fighter: FighterDefinition, move: MovePrompt, joAwakened = false) {
   return fighter.actions.filter(action => !action.linkOnly && !action.comboKeys?.length &&
     !(isAttack(action) && action.requiresJo) &&
+    !(isAttack(action) && action.requiresNormal && joAwakened) &&
     action.slot === move.slot && action.direction === move.direction);
 }
 
@@ -598,8 +598,7 @@ function bananaAltActions(fighter: FighterDefinition) {
       'banana-jo-anti-air',
       'banana-kq-bomb',
       'banana-kq-detonate',
-      'banana-the-world',
-      'banana-close-burst'
+      'banana-the-world'
     ].map(pick).filter((move): move is FighterAction => Boolean(move))
   };
 }
@@ -798,15 +797,17 @@ function footer() {
     for (const seat of seats) {
       const node = element('fight-keys-' + namesSuffix[seat]);
       const fighter = config.fighters[seat];
+      const joAwakened = Boolean(state.fighters[seat].joAwakened);
       const hints = commonMovePrompts.filter(prompt =>
-        (prompt.slot === 'B' || prompt.slot === 'C' || prompt.slot === 'ULT' || (prompt.slot === 'A' && prompt.direction === 'down')) && directMoves(fighter, prompt).some(move => move.posture === 'any' || (state.fighters[seat].ground ? move.posture === 'ground' : move.posture === 'air')));
+        (prompt.slot === 'B' || prompt.slot === 'C' || prompt.slot === 'ULT' || (prompt.slot === 'A' && prompt.direction === 'down')) &&
+        directMoves(fighter, prompt, joAwakened).some(move => move.posture === 'any' || (state.fighters[seat].ground ? move.posture === 'ground' : move.posture === 'air')));
       node.hidden = !hints.length || (mode === 'online' ? seat !== onlineSeat : seat === 1 && mode !== 'local');
       node.replaceChildren(seatName(seat), ...hints.map(prompt => {
         const hint = document.createElement('span');
         const key = document.createElement('kbd');
         hint.className = 'fight-key';
         key.textContent = commandHint(seat, prompt);
-        let move = directMoves(fighter, prompt).find(item => item.posture === 'any' || (state.fighters[seat].ground ? item.posture === 'ground' : item.posture === 'air'));
+        let move = directMoves(fighter, prompt, joAwakened).find(item => item.posture === 'any' || (state.fighters[seat].ground ? item.posture === 'ground' : item.posture === 'air'));
         if (prompt.slot === 'ULT') move = ultimateAvailability(state, config, seat, prompt.direction === 'up' ? 'up' : undefined).action ?? move;
         else if (move) move = currentMove(fighter, seat, move);
         hint.append(key, ' ' + (move?.name ?? prompt.label));
@@ -1786,6 +1787,7 @@ window.addEventListener('keydown', event => {
     else if (previousScreen[screen]) go(previousScreen[screen]!);
     return;
   }
+  if (!event.repeat) audio.enableFromGesture();
   if (!event.repeat && ((screen === 'roster' && rosterKey(event)) || navigationKey(event))) return;
   if (screen !== 'match' || document.activeElement !== canvas) return;
   if (event.code === 'KeyH' && !event.repeat && preferences.developerMode) toggleDebug();
@@ -1815,6 +1817,7 @@ window.addEventListener('keydown', event => {
 });
 window.addEventListener('keyup', event => held.delete(event.code));
 canvas.addEventListener('blur', () => clearInputs());
+window.addEventListener('pointerdown', () => audio.enableFromGesture());
 canvas.addEventListener('click', () => { audio.enableFromGesture(); finishFeature(); });
 canvas.addEventListener('pointerdown', () => audio.enableFromGesture());
 function pauseOnHide() {

@@ -265,14 +265,41 @@ const bananaEvents: Partial<Record<EventKind, BananaSound>> = {
   'tear-splash': { tone: [750, 105, .24, 'sine', .18], transient: [2000, .19, .28] },
   'kq-plant': { tone: [920, 480, .12, 'sine', .16], transient: [3200, .05, .20] },
   'time-stop-start': { tone: [280, 36, .72, 'sawtooth', .28], transient: [1100, .28, .36] },
-  'time-stop-flick': { tone: [240, 62, .12, 'triangle', .28], transient: [2600, .06, .30] },
-  'time-stop-hit': { tone: [210, 56, .10, 'triangle', .26], transient: [2400, .05, .28] },
+  'time-stop-flick': { tone: [240, 62, .14, 'triangle', .34], transient: [2600, .07, .36] },
+  'time-stop-hit': { tone: [210, 56, .11, 'triangle', .36], transient: [2400, .06, .38] },
   'time-stop-release': { tone: [145, 30, .55, 'triangle', .42], transient: [1700, .35, .45] },
   'wave-windup': { tone: [78, 187, .24, 'sine', .12], transient: [550, .19, .14] },
   'wave-cut-in': { tone: [300, 64, .62, 'triangle', .21], transient: [820, .51, .23], cry: [.64, .13] },
   'jo-shatter': { tone: [210, 34, .46, 'triangle', .38], transient: [3400, .20, .38] },
   'kq-lock': { tone: [880, 1320, .09, 'square', .16], transient: [3800, .04, .18] }
 };
+
+function isAudioUrl(src: string) {
+  return /^(?:\.\/|https?:\/\/)/i.test(src) ||
+    (/^\/[^/]/.test(src) && /\.(?:mp3|wav|ogg|webm)(?:[?#].*)?$/i.test(src));
+}
+
+function base64ToBuffer(encoded: string) {
+  const payload = encoded.startsWith('data:')
+    ? (/^data:audio\/[^;,]+;base64,(.+)$/.exec(encoded)?.[1] ?? '')
+    : encoded;
+  if (!payload) throw new Error('Expected a base64 audio payload');
+  return Uint8Array.from(atob(payload), value => value.charCodeAt(0)).buffer;
+}
+
+function readAudioBytes(src: string): Promise<ArrayBuffer> {
+  if (isAudioUrl(src)) {
+    return fetch(src).then(response => {
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      return response.arrayBuffer();
+    });
+  }
+  try {
+    return Promise.resolve(base64ToBuffer(src));
+  } catch (error) {
+    return Promise.reject(error);
+  }
+}
 
 export class FightAudio {
   private context: AudioContext | null = null;
@@ -535,26 +562,8 @@ export class FightAudio {
     for (const name of Object.keys(bank) as T[]) {
       const encoded = bank[name];
       if (!encoded) continue;
-      if (!encoded.startsWith('data:') && (encoded.includes('/') || encoded.startsWith('http'))) {
-        void fetch(encoded)
-          .then(response => {
-            if (!response.ok) throw new Error('HTTP ' + response.status);
-            return response.arrayBuffer();
-          })
-          .then(bytes => ctx.decodeAudioData(bytes))
-          .then(buffer => {
-            target.set(name, buffer);
-            onLoaded?.(name, buffer);
-          })
-          .catch(() => {});
-        continue;
-      }
-      const payload = encoded.startsWith('data:')
-        ? (/^data:audio\/[^;,]+;base64,(.+)$/.exec(encoded)?.[1] ?? '')
-        : encoded;
-      if (!payload) continue;
-      const bytes = Uint8Array.from(atob(payload), value => value.charCodeAt(0));
-      void ctx.decodeAudioData(bytes.buffer)
+      void readAudioBytes(encoded)
+        .then(bytes => ctx.decodeAudioData(bytes))
         .then(buffer => {
           target.set(name, buffer);
           onLoaded?.(name, buffer);
@@ -575,13 +584,7 @@ export class FightAudio {
     const src = __BGM_SOUNDS__[track];
     if (!src) return;
     this.bgmLoading.add(track);
-    const bytes = src.startsWith('data:')
-      ? Promise.resolve(Uint8Array.from(atob(src.split(',')[1]), value => value.charCodeAt(0)).buffer)
-      : fetch(src).then(response => {
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        return response.arrayBuffer();
-      });
-    void bytes.then(data => ctx.decodeAudioData(data)).then(buffer => {
+    void readAudioBytes(src).then(data => ctx.decodeAudioData(data)).then(buffer => {
       this.bgmLoading.delete(track);
       if (this.bgmTrack !== track || !this.bgmActive) return;
       this.bgmSamples.clear();
@@ -1030,8 +1033,8 @@ export class FightAudio {
       }
       if (bananaSound) {
         const heavyPunch = kind === 'time-stop-hit' && event.heavy;
-        const tone: Tone = heavyPunch ? [145, 34, .24, 'triangle', .36] : bananaSound.tone;
-        const transient: Noise | undefined = heavyPunch ? [1500, .14, .38] : bananaSound.transient;
+        const tone: Tone = heavyPunch ? [145, 34, .26, 'triangle', .45] : bananaSound.tone;
+        const transient: Noise | undefined = heavyPunch ? [1500, .15, .46] : bananaSound.transient;
         this.playTone(ctx, output, tone, now);
         if (transient) this.playTransient(ctx, output, transient, now);
         if (bananaSound.cry) this.playCry(ctx, output, now, ...bananaSound.cry);

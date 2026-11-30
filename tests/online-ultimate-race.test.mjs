@@ -41,10 +41,20 @@ test('a real room keeps sending playable snapshots after near-simultaneous ultim
   const {once} = await import('node:events');
   const {default:WebSocket} = await import('ws');
   const root=await mkdtemp(join(tmpdir(),'meme-ultimate-room-'));
-  t.after(()=>rm(root,{recursive:true,force:true}));
+  let server;
+  const peers=[];
+  t.after(async()=>{
+    for(const p of peers)p.socket.terminate();
+    if(server&&server.exitCode===null&&server.signalCode===null){
+      server.kill();
+      await Promise.race([once(server,'exit'),new Promise(r=>setTimeout(r,2000))]);
+    }
+    await rm(root,{recursive:true,force:true,maxRetries:10,retryDelay:50});
+  });
   await cp(resolve('scripts'),join(root,'scripts'),{recursive:true});
-  await symlink(resolve('dist'),join(root,'dist'));
-  await symlink(resolve('node_modules'),join(root,'node_modules'));
+  const linkType=process.platform==='win32'?'junction':'dir';
+  await symlink(resolve('dist'),join(root,'dist'),linkType);
+  await symlink(resolve('node_modules'),join(root,'node_modules'),linkType);
   await writeFile(join(root,'package.json'),'{"type":"module"}');
   const path=join(root,'scripts/serve-online.mjs');
   const original=await readFile(path,'utf8');
@@ -54,11 +64,10 @@ test('a real room keeps sending playable snapshots after near-simultaneous ultim
   await writeFile(path,original.replace(marker,marker+"\n  state.phase = 'fight'; state.phaseTicks = 0; state.fighters.forEach(f => { f.energy = 300; });"));
   const probe=createServer();probe.listen(0,'127.0.0.1');await once(probe,'listening');
   const port=probe.address().port;await new Promise(r=>probe.close(r));
-  const server=spawn(process.execPath,[path],{cwd:root,env:{...process.env,ONLINE_PORT:String(port),ONLINE_HOST:'127.0.0.1',ONLINE_ORIGINS:'',ONLINE_STATIC:'0'},stdio:['ignore','pipe','pipe']});
-  t.after(()=>server.kill());let output='';server.stdout.on('data',chunk=>output+=chunk);
+  server=spawn(process.execPath,[path],{cwd:root,env:{...process.env,ONLINE_PORT:String(port),ONLINE_HOST:'127.0.0.1',ONLINE_ORIGINS:'',ONLINE_STATIC:'0'},stdio:['ignore','pipe','pipe']});
+  let output='';server.stdout.on('data',chunk=>output+=chunk);
   const wait=async predicate=>{for(let i=0;i<400;i++){const value=predicate();if(value)return value;await new Promise(r=>setTimeout(r,10));}throw Error('timed out waiting for room');};
   await wait(()=>output.includes('联机服务'));
-  const peers=[];t.after(()=>peers.forEach(p=>p.socket.terminate()));
   for(let i=0;i<2;i++){
     const socket=new WebSocket(`ws://127.0.0.1:${port}/match`,{origin:'http://localhost'});
     const peer={socket,messages:[],send:data=>socket.send(JSON.stringify(data))};

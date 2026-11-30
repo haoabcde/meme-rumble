@@ -8,7 +8,7 @@ export interface CameraView {
 }
 
 export function frameDijiangLength(viewport: Size, camera: CameraView) {
-  return viewport.width * 1.36 / camera.zoom;
+  return viewport.width * 2.72 / camera.zoom;
 }
 
 export function dijiangBurialTip(
