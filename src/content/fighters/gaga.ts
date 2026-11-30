@@ -194,7 +194,7 @@ export const gagaSpecials: NormalMove[] = [
     id: gagaActionIds.slide, name: '破防滑铲', slot: 'A', direction: 'down', posture: 'ground', guardBreaker: true,
     startup: 13, active: 4, recovery: 19,
     hitbox: { x: 24, y: -91, w: 61, h: 80 },
-    damage: 105, hitstun: 23, blockstun: 14, guardCost: 22, push: 14, lift: 0,
+    damage: 105, hitstun: 23, blockstun: 14, guardCost: 22, push: 14, lift: 14,
     stop: 5, advance: 7, advanceFrom: 7, activeAdvance: 53.25, pose: 'sweep', swingOnActive: true
   }
 ];

@@ -21,10 +21,14 @@ export function frogAction(action:FighterAction|undefined,f:FighterState,state:M
 export function frogCanStart(action:FighterAction,f:FighterState,state:MatchState){
  if(!('frog' in action))return true;
  if((action.frog==='laugh'||action.frog==='global')&&!f.ground&&!frogPowered(f,state))return false;
+ if(action.frog==='burrow'&&!frogPowered(f,state)&&(f.frogBurrowCooldownUntil??0)>state.arenaFrame)return false;
  return !(action.frog==='ascend'&&frogPowered(f,state));
 }
 export function startFrog(action:ActionDefinition,f:FighterState,state:MatchState,config:MatchConfig,seat:0|1){
- if(action.frog==='burrow')warpFrog(state,config,seat,seat===0?1:0,'burrow');
+ if(action.frog==='burrow'){
+  if(!frogPowered(f,state))f.frogBurrowCooldownUntil=state.arenaFrame+24;
+  warpFrog(state,config,seat,seat===0?1:0,'burrow');
+ }
  if(action.slot==='A'||action.frog==='laugh'||action.frog==='global'){
   (f.frogCasts??=[]).push({id:action.id,tick:state.arenaFrame,x:f.x,y:f.y,facing:f.facing,powered:frogPowered(f,state),startup:action.startup});
  }
@@ -36,7 +40,10 @@ export function warpFrog(state:MatchState,config:MatchConfig,seat:0|1,target:0|1
  const fromX=f.x,fromY=f.y,powered=frogPowered(f,state);
  const gap=(config.fighters[seat].bodyWidth+config.fighters[target].bodyWidth)/2+16;
  const bound=(n:number)=>Math.max(arena.left,Math.min(arena.right,n));
- let x=kind==='burrow'?enemy.x:bound(enemy.x-enemy.facing*gap);
+ // At an outward-facing boundary make enough room in front without placing
+ // the emerging fighter behind the opponent.
+ if(kind==='burrow')enemy.x=Math.max(arena.left+(enemy.facing<0?gap:0),Math.min(arena.right-(enemy.facing>0?gap:0),enemy.x));
+ let x=kind==='burrow'?bound(enemy.x+enemy.facing*gap):bound(enemy.x-enemy.facing*gap);
  // At a wall, use the nearest free side rather than spawning inside an opponent.
  if(kind==='behind'&&Math.abs(x-enemy.x)<gap-1)x=bound(enemy.x+enemy.facing*gap);
  const decks=arena.platforms.map(p=>platformAt(p,state.arenaFrame)).filter(p=>x>=p.left&&x<=p.right);

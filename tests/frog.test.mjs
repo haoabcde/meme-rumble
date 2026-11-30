@@ -222,10 +222,10 @@ test('simultaneous contacts produce one warp and one energy award; stale pre-war
  const ev=t.tick(hold());assert.equal(ev.filter(e=>e.kind==='parry').length,1);assert.equal(t.caster.energy,20);assert.equal(t.caster.hp,1000);assert.equal(t.caster.frogWarps.length,1);assert.equal(t.caster.bindUntil,undefined);
 });
 
-test('up C emerges under the opponent on their support, without damage or energy; short transit is replayable',()=>{
+test('up C emerges in front of the opponent on their support, without damage or energy; short transit is replayable',()=>{
  for(const source of [0,1])for(const elevated of [false,true]){
   const t=setup(source,700);if(elevated){t.target.y=400;t.target.ground='deck';t.config.arena.platforms=[{id:'deck',name:'deck',tier:2,left:t.target.x-120,right:t.target.x+120,y:400}];}
-  t.press('C',-1);assert.equal(t.caster.attack.id,'frog-burrow');assert.equal(t.caster.x,t.target.x);assert.equal(t.caster.y,t.target.y);
+  t.press('C',-1);assert.equal(t.caster.attack.id,'frog-burrow');assert.ok((t.caster.x-t.target.x)*t.target.facing>0);assert.equal(t.caster.y,t.target.y);
   assert.equal(t.caster.ground,t.target.ground);assert.equal(t.caster.energy,0);assert.equal(t.target.hp,1000);
   const warp=t.caster.frogWarps[0];assert.equal(warp.kind,'burrow');assert.equal(warp.powered,false);
   const snapshot=structuredClone(t.state);t.state.freeze=snapshot.freeze=4;const clock=t.state.arenaFrame;
@@ -240,6 +240,24 @@ test('warp destinations respect walls and empty air; empowered warps retain rune
  const a=setup(0,900);a.target.ground=null;a.target.y=350;warpFrog(a.state,a.config,0,1,'burrow');assert.equal(a.caster.y,800);assert.equal(a.caster.ground,'floor');
  const p=setup(0,90);p.caster.ascendUntil=900;p.caster.energy=100;p.tick(hold(['C']));const before=p.caster.energy;
  p.target.attack={id:'test-a',frame:4,connected:false,landed:false};p.tick(hold());assert.equal(p.caster.frogWarps[0].powered,true);assert.equal(p.caster.ascendUntil,900);assert.equal(p.caster.energy,before+FROG_RULES.warpGain);
+});
+test('normal proactive warp goes to the faced side and has a 24-tick cooldown',()=>{
+ for(const source of [0,1])for(const facing of [-1,1]){
+  const t=setup(source,700);t.target.facing=facing;t.press('C',-1);
+  assert.ok((t.caster.x-t.target.x)*facing>0);
+  assert.equal(t.caster.frogBurrowCooldownUntil-t.state.arenaFrame,24);
+  const action=t.config.fighters[source].actions.find(a=>a.id==='frog-burrow');
+  t.caster.attack=null;
+  const blocked=t.press('C',-1);assert.equal(t.caster.attack,null);assert.ok(blocked.some(e=>e.kind==='skill-unavailable'));
+  while(t.state.arenaFrame<t.caster.frogBurrowCooldownUntil)t.tick();
+  t.press('C',-1);assert.equal(t.caster.attack.id,action.id);
+ }
+ for(const facing of [-1,1]){
+  const t=setup(0,700);t.target.facing=facing;t.target.x=facing<0?t.config.arena.left:t.config.arena.right;
+  t.press('C',-1);
+  assert.ok((t.caster.x-t.target.x)*facing>0,'still emerges on the faced side at the boundary');
+  assert.ok(t.caster.x>=t.config.arena.left&&t.caster.x<=t.config.arena.right);
+ }
 });
 test('burrow seal settles at the real emergence position after body separation, then stays at that landing point',()=>{
  for(const source of [0,1]){

@@ -21,14 +21,14 @@ test('authored whale owns three equal tail stages and an independent three-stock
  assert.deepEqual(f.actions.filter(a=>['common-jab','common-sweep','common-finish'].includes(a.id)).map(a=>a.damage),[45,45,45]);
 });
 
-test('only the final pool wave launches, retaining twelve equal damage contacts on both seats',()=>{
+test('each pool wave lifts while the final wave launches, retaining twelve equal damage contacts on both seats',()=>{
  for(const source of [0,1]){
   const t=setup(source,500);t.caster.energy=300;t.press('ULT');let hits=0;
   for(let frame=0;frame<250&&hits<12;frame++){
    const events=t.tick();
    for(const event of events.filter(e=>e.kind==='hit'&&e.source===source)){
     hits++;assert.equal(event.amount,35);
-    if(hits<12){assert.equal(t.target.vy,0);assert.ok(t.target.ground);}
+    if(hits<12){assert.equal(t.target.vy,-4);assert.equal(t.target.ground,null);}
     else{assert.equal(t.target.vy,-18);assert.equal(t.target.ground,null);assert.equal(t.target.poseEvent.kind,'launch');}
    }
   }

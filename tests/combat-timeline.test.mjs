@@ -182,7 +182,7 @@ test('held ground guard turns in either direction without walking', () => {
   }
 });
 
-test('guard turning respects airborne, attack and binding states', () => {
+test('airborne movement turns while attacks and bindings lock facing', () => {
   const downRight = input([], { x: 1, y: 1 });
   const session = opening(fighter('attacker'), 0, fighter('defender', [move]));
   session.tick(NEUTRAL, input(['jump']));
@@ -191,7 +191,7 @@ test('guard turning respects airborne, attack and binding states', () => {
   assert.ok(session.target.x > airX);
   assert.equal(session.target.ground, null);
   assert.equal(session.target.guarding, false);
-  assert.equal(session.target.facing, -1);
+  assert.equal(session.target.facing, 1);
 
   const grounded = opening(fighter('attacker'), 0, fighter('defender', [move]));
   grounded.tick(NEUTRAL, input(['B']));

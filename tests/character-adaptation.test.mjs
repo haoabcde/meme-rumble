@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createMatch, step } from '../dist/core/match.js';
 import { DEFAULT_KNOCKDOWN_FRAMES, DEFAULT_RISE_FRAMES, ENERGY_PER_STOCK, MAX_ENERGY, NEUTRAL, TEAR_UNITS_PER_POINT } from '../dist/core/types.js';
-import { rules, testFighter } from '../dist/content/demo.js';
+import { battleRules, rules, testFighter } from '../dist/content/demo.js';
 import { arenas } from '../dist/content/arenas.js';
 import { gagaActionIds, gagaGroundCombo } from '../dist/content/fighters/gaga.js';
 import { bananaActionIds, bananaAdditionalActionIds, bananaComboNames } from '../dist/content/fighters/banana.js';
@@ -368,6 +368,28 @@ test('neutral I replenishes tears and an underfunded O does not start crying', (
   assert.equal(cat.attack.id, bananaActionIds.recharge);
   assert.ok(cat.tearUnits > before);
   assert.equal(cat.energy, MAX_ENERGY);
+});
+
+test('interrupted JO transformation refunds energy before activation but not after activation', () => {
+  const instant = { ...testFighter.actions[0], id: 'interrupt-awaken', startup: 0, active: 8,
+    hitbox: { x: -300, y: -180, w: 600, h: 180 }, damage: 20, advance: 0, stop: 0 };
+  const settings = { ...bananaConfig, fighters: [banana, { ...testFighter, actions: [instant] }] };
+  for (const activate of [false, true]) {
+    const state = begin(settings); closeDistance(state);
+    const [actor, attacker] = state.fighters;
+    actor.energy = MAX_ENERGY;
+    step(state, [input(['ULT']), NEUTRAL], settings);
+    assert.equal(actor.energy, 0);
+    if (activate) {
+      stepFor(state, 90, [NEUTRAL, NEUTRAL], settings);
+      assert.equal(actor.joAwakened, true);
+    }
+    attacker.attack = { id: instant.id, frame: 0, connected: false, landed: false };
+    const events = step(state, [NEUTRAL, NEUTRAL], settings);
+    assert.ok(events.some(event => event.kind === 'hit' && event.source === 1));
+    if (activate) assert.ok(actor.energy < MAX_ENERGY);
+    else { assert.equal(actor.energy, MAX_ENERGY); assert.ok(!actor.joAwakened); }
+  }
 });
 
 test('Banana triggers JO awakening ONLY with O (ULT) at 3 bars, NOT J or I, and unlocks 5A JO combo', () => {
@@ -750,16 +772,29 @@ test('JO Banana 2-bar ULT activates The World time stop in range, warps, flicks,
   assert.equal(target.hp, 1000);
   assert.equal(target.x, oppStartX);
 
-  // Frame 246 (4.1s): Barrage & finisher pulses land visually, then time resumes and enemy takes 275 damage & flies away!
+  // Frame 246: Barrage & finisher pulses land visually, then the final hit launches.
   const relEvents = bananaStep(state, 111);
   assert.equal(relEvents.some(e => e.kind === 'time-stop-hit'), true);
   assert.equal(relEvents.some(e => e.kind === 'time-stop-hit' && e.heavy === true), true);
   assert.equal(relEvents.some(e => e.kind === 'time-stop-release'), true);
   assert.equal(relEvents.some(e => e.kind === 'hit' && e.actionId === bananaActionIds.theWorld), true);
   assert.equal(state.timeStop, undefined);
-  assert.equal(target.hp, 1000 - 275);
+  assert.equal(target.hp, 1000 - 420);
   assert.ok(target.vy < 0);
   assert.equal(target.recovery?.phase, 'fall');
+});
+
+test('Banana awakening and The World deal 49 and 147 damage under public rules', () => {
+  const settings = { ...bananaConfig, rules: battleRules };
+  const awaken = begin(settings); closeDistance(awaken); awaken.fighters[0].energy = MAX_ENERGY;
+  step(awaken, [input(['ULT']), NEUTRAL], settings);
+  const awakeningEvents = stepFor(awaken, 120, [NEUTRAL, NEUTRAL], settings);
+  assert.equal(awakeningEvents.find(event => event.kind === 'hit' && event.actionId === bananaActionIds.joAwaken)?.amount, 49);
+  const world = begin(settings); world.fighters[0].joAwakened = true; world.fighters[0].energy = 2 * ENERGY_PER_STOCK;
+  world.fighters[1].x = world.fighters[0].x + 320;
+  step(world, [input(['ULT']), NEUTRAL], settings);
+  const worldEvents = stepFor(world, 250, [NEUTRAL, NEUTRAL], settings);
+  assert.equal(worldEvents.find(event => event.kind === 'hit' && event.actionId === bananaActionIds.theWorld)?.amount, 147);
 });
 
 test('The initial wave windup can be interrupted before the cut-in', () => {
@@ -1722,7 +1757,7 @@ test('Gaga contact sound and sparks use the resolved move and separate guard fro
 
 test('Gaga holds the first hurt pose during freeze and switches from airborne to landing', () => {
   const settings = { ...gagaConfig, fighters: [gaga, gaga] };
-  for (const [direction, kind] of [[0, 'light'], [1, 'heavy'], [-1, 'air']]) {
+  for (const [direction, kind] of [[0, 'light'], [1, 'air'], [-1, 'air']]) {
     const state = begin(settings);
     closeDistance(state);
     const target = state.fighters[1];
@@ -1754,7 +1789,7 @@ test('Gaga holds the first hurt pose during freeze and switches from airborne to
 test('Banana impact effects receive light, heavy and launch cues, and only launch landings carry the air cue', () => {
   const settings = { ...gagaConfig, fighters: [gaga, banana] };
   const neutral = [NEUTRAL, NEUTRAL];
-  for (const [direction, kind] of [[0, 'light'], [1, 'heavy'], [-1, 'air']]) {
+  for (const [direction, kind] of [[0, 'light'], [1, 'air'], [-1, 'air']]) {
     const state = begin(settings);
     closeDistance(state);
     step(state, [input(['A'], 0, direction), NEUTRAL], settings);

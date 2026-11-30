@@ -36,7 +36,7 @@ for (const { fighter } of roster) {
     const before = pressure(fighter, rules), after = pressure(fighter, battleRules);
     assert.ok(before.ko && after.ko);
     assert.ok(after.hits.length > before.hits.length);
-    assert.equal(after.hits[0], before.hits[0] / 4);
+    assert.equal(after.hits[0], before.hits[0] * .35);
     for (const seat of [0, 1]) assert.ok(after.ready[seat] >= 180);
     const mixed = pressure(fighter, battleRules, ['A', 'B', 'A', 'C']);
     assert.ok(mixed.ko);
@@ -47,12 +47,12 @@ for (const { fighter } of roster) {
   });
 }
 
-test('a directional normal and detached tornado both deal quarter damage', () => {
+test('a directional normal and detached tornado both deal 35 percent damage', () => {
   for (const [id, key, direction] of [['gaga', 'A', 1], ['whale', 'C', 0]]) {
     const { fighter } = roster.find(entry => entry.fighter.id === id);
     const before = pressure(fighter, rules, [key], direction).hits[0];
     assert.ok(before > 0);
-    assert.equal(pressure(fighter, battleRules, [key], direction).hits[0], before / 4);
+    assert.equal(pressure(fighter, battleRules, [key], direction).hits[0], before * .35);
   }
 });
 
@@ -79,12 +79,12 @@ test('repeated skills and ultimate waves scale damage and meter independently', 
     assert.deepEqual(cast(id, key, separation, { ...battleRules, damageMultiplier: .5, energyGainMultiplier: 1 }),
       { ...before, hits: before.hits.map(amount => amount / 2) });
     assert.deepEqual(cast(id, key, separation, battleRules),
-      { hits: before.hits.map(amount => amount / 4), meter: before.meter.map(amount => amount / 2) });
+      { hits: before.hits.map(amount => amount * .35), meter: before.meter.map(amount => amount / 2) });
   }
 });
 
 test('browser prediction and authoritative room share battle pacing and the built compatibility version', async () => {
-  assert.equal(battleRules.damageMultiplier, .25);
+  assert.equal(battleRules.damageMultiplier, .35);
   assert.equal(battleRules.energyGainMultiplier, .5);
   assert.deepEqual(onlineBattleRules(90, 3), { ...battleRules, roundSeconds: 90, winsToFinish: 3 });
   const root = new URL('../', import.meta.url);

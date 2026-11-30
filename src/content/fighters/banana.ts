@@ -79,7 +79,7 @@ const normalMoves: NormalMove[] = [
     id: bananaActionIds.slide, name: '滑泪破防', slot: 'A', direction: 'down', posture: 'ground', guardBreaker: true,
     startup: 13, active: 4, recovery: 19,
     hitbox: { x: 16, y: -67, w: 89, h: 61 },
-    damage: 85, hitstun: 24, blockstun: 13, guardCost: 17, push: 12, lift: 0,
+    damage: 85, hitstun: 24, blockstun: 13, guardCost: 17, push: 12, lift: 14,
     stop: 4, advance: 0, activeAdvance: 24, pose: 'sweep', swingOnActive: true, impact: 'medium',
     joReplacement: bananaActionIds.joSlide
   },
@@ -87,7 +87,7 @@ const normalMoves: NormalMove[] = [
     id: bananaActionIds.joSlide, name: '重拳破甲', slot: 'A', direction: 'down', posture: 'ground', linkOnly: true, guardBreaker: true,
     startup: 13, active: 4, recovery: 19,
     hitbox: { x: 16, y: -124, w: 285, h: 118 },
-    damage: 94, hitstun: 28, blockstun: 13, guardCost: 17, push: 12, lift: 0,
+    damage: 94, hitstun: 28, blockstun: 13, guardCost: 17, push: 12, lift: 14,
     stop: 4, advance: 0, activeAdvance: 24, pose: 'sweep', swingOnActive: true,
     standAttack: 'hook', impact: 'heavy', cancelOnHit: ['C'],
     feedback: { color: '#d946ef', shake: 9, flash: .5, sound: 'heavy' }
@@ -273,7 +273,7 @@ const joAwaken: Omit<ActionDefinition, 'slot' | 'energyCost'> = {
   awakenJo: true, cutIn: { at: 6, duration: 60 },
   startup: 14, active: 2, recovery: 16,
   hitbox: { x: -160, y: -150, w: 320, h: 150 },
-  damage: 90, hitstun: 28, blockstun: 14, guardCost: 20, push: 24, lift: 10,
+  damage: 140, hitstun: 28, blockstun: 14, guardCost: 20, push: 24, lift: 10,
   stop: 5, advance: 0, pose: 'rise', swingOnActive: true, impact: 'heavy'
 };
 
@@ -282,7 +282,7 @@ const theWorld: Omit<ActionDefinition, 'slot' | 'energyCost'> = {
   requiresJo: true, timeStop: { teleportAt: 90, flickAt: 135, releaseAt: 246 },
   startup: 246, active: 1, recovery: 16,
   hitbox: { x: 0, y: 0, w: 0, h: 0 }, hitTimeline: [],
-  damage: 275, hitstun: 38, blockstun: 20, guardCost: 30, push: 34, lift: 18, knockdown: true,
+  damage: 420, hitstun: 38, blockstun: 20, guardCost: 30, push: 34, lift: 18, knockdown: true,
   stop: 8, advance: 0, pose: 'finish', swingOnActive: true, impact: 'heavy',
   feedback: { color: '#fde047', shake: 22, flash: 1, sound: 'heavy' }
 };

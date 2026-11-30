@@ -300,6 +300,8 @@ export interface Command {
 }
 
 export interface Attack {
+  /** Reserved transformation cost, refunded if interrupted before the form activates. */
+  refundableEnergy?: number;
   blockedRecovery?: number;
   id: string;
   frame: number;
@@ -357,6 +359,7 @@ export interface FighterState {
   frogFollowup?: boolean;
   bananaWaveCooldownUntil?: number;
   frogCrouchCooldownUntil?: number;
+  frogBurrowCooldownUntil?: number;
   frogGlobalCooldownUntil?: number;
 
   bindUntil?: number;

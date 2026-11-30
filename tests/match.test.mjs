@@ -752,7 +752,7 @@ test('crossing over in the air keeps facing and relative skill inputs stable', (
   }
 });
 
-test('takeoff uses the sampled turn while double jump and air attacks keep that facing', () => {
+test('takeoff uses sampled direction and airborne movement turns before an attack', () => {
   const settings = trainingOn(arenas.at(-1));
   for (const seat of [0, 1]) {
     const state = begin(settings);
@@ -769,18 +769,34 @@ test('takeoff uses the sampled turn while double jump and air attacks keep that 
     assert.equal(step(state, pair(input(['jump'], -direction)), settings)[0]?.kind, 'air-jump');
     assert.equal(fighter.jumpCount, 2);
     assert.equal(fighter.x, before - direction * baseline.airSpeed);
-    assert.equal(fighter.facing, direction);
+    assert.equal(fighter.facing, -direction);
     const attack = step(state, pair(input(['A'], -direction)), settings).find(event => event.kind === 'swing');
     assert.equal(attack?.actionId, 'common-air');
-    assert.equal(attack.facing, direction);
+    assert.equal(attack.facing, -direction);
     const airMove = baseline.actions.find(action => action.id === 'common-air');
     const recovery = airMove.startup + airMove.active + airMove.recovery;
     for (let frame = 0; frame <= recovery; frame++) {
       step(state, pair(input([], -direction)), settings);
-      assert.equal(fighter.facing, direction);
+      assert.equal(fighter.facing, -direction);
     }
     assert.equal(fighter.attack, null);
     assert.equal(fighter.ground, null);
+  }
+});
+
+test('all four fighters turn in midair after the second jump and attack in the new direction', () => {
+  for (const { fighter: definition } of roster) {
+    const settings = trainingOn(arenas.at(-1));
+    settings.fighters = [definition, baseline];
+    const state = begin(settings), fighter = state.fighters[0];
+    step(state, [input(['jump'], 1), NEUTRAL], settings);
+    step(state, [input(['jump'], -1), NEUTRAL], settings);
+    assert.equal(fighter.facing, -1, definition.id);
+    step(state, [input(['A'], -1), NEUTRAL], settings);
+    assert.ok(fighter.attack, definition.id);
+    assert.equal(fighter.facing, -1, definition.id);
+    step(state, [input([], 1), NEUTRAL], settings);
+    assert.equal(fighter.facing, -1, definition.id + ' locks during attack');
   }
 });
 
@@ -810,7 +826,7 @@ test('air dash after a double jump uses its own sampled direction and retains it
     assert.equal(fighter.airDashUsed, true);
     assert.deepEqual(step(state, pair(input(['dash'], -direction)), settings), []);
     const attack = step(state, pair(input(['A'])), settings).find(event => event.kind === 'swing');
-    assert.equal(attack?.facing, direction);
+    assert.equal(attack?.facing, -direction);
   }
 });
 

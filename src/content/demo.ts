@@ -18,7 +18,7 @@ export const rules: Ruleset = {
 // Shared by local, training and online play. Asset previews use authored move values.
 export const battleRules: Ruleset = {
   ...rules,
-  damageMultiplier: .25,
+  damageMultiplier: .35,
   energyGainMultiplier: .5,
   combatPacing: {
     meterMultiplier: 1.5,

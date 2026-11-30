@@ -81,7 +81,8 @@ export function kitContactBox(e:EntityState,f:FighterState,box:Box):Box{
 }
 /** Only the last scheduled wave launches; it adds no thirteenth damage contact. */
 export function kitContactLift(e:EntityState){
- return e.definition.behavior==='pool'&&Math.floor((e.age-WHALE_RULES.telegraph)/WHALE_RULES.hitGap)===WHALE_RULES.ultimateHits-1?WHALE_RULES.finalLift:e.definition.lift;
+ if(e.definition.behavior==='pool') return Math.floor((e.age-WHALE_RULES.telegraph)/WHALE_RULES.hitGap)===WHALE_RULES.ultimateHits-1?WHALE_RULES.finalLift:4;
+ return e.definition.lift;
 }
 export function kitContactResolved(e:EntityState,state:MatchState,target:0|1,blocked:boolean,countered:boolean){
  const b=e.definition.behavior;if(!b)return false;

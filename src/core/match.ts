@@ -397,6 +397,7 @@ function startAction(f: FighterState, action: FighterAction, seat: 0 | 1, events
   if (tearCost) addTearUnits(f, -tearCost * TEAR_UNITS_PER_POINT);
   f.attack = {
     id: action.id, frame: 0, connected: false, landed: false,
+    ...((attack?.awakenJo || attack?.frog === 'ascend') && cost > 0 && { refundableEnergy: cost }),
     ...(attack?.cinematicFreeze && { cinematicFreezeUntil: attack.startup }),
     ...(prevLanded && { prevLanded: true })
   };
@@ -543,7 +544,7 @@ function startUltimates(state: MatchState, config: MatchConfig, events: CombatEv
   }
   for (const { seat, fighter, command, action, cost } of selected) {
     const target = state.fighters[other(seat)];
-    if (fighter.ground && !fighter.attack && command.x) fighter.facing = command.x;
+    if (!fighter.attack && !fighter.dash && command.x) fighter.facing = command.x;
     startAction(fighter, action, seat, events, cost);
     startFrog(action, fighter, state, config, seat);
     fighter.buffer = fighter.buffer.filter(item => item.sampledAt !== command.sampledAt);
@@ -599,6 +600,7 @@ function beginActionCutIn(state: MatchState, config: MatchConfig, events: Combat
     if (!action?.cutIn || fighter.attack?.frame !== action.cutIn.at) continue;
     if (action.awakenJo) {
       fighter.joAwakened = true;
+      delete fighter.attack!.refundableEnergy;
     }
     state.cutIn = { source, frame: 0, duration: action.cutIn.duration };
     clearBufferedInputs(state);
@@ -835,7 +837,7 @@ function updateControl(
     }
     const selectedId = isAttack(action) ? startWhale(action, f, state) : action.id;
     const selectedAction = definition.actions.find(move => move.id === selectedId) ?? action;
-    if (f.ground && !f.attack && command.x) {
+    if (!f.attack && !f.dash && command.x) {
       f.facing = action.direction === 'back' ? sideToward(f, opponent) : command.x;
     }
     if (!startAction(f, selectedAction, seat, events, isAttack(selectedAction) ? selectedAction.energyCost ?? 0 : 0)) {
@@ -1014,7 +1016,7 @@ function motion(
       walking = Boolean(f.ground && move);
     }
   } else if (!f.hitstun && !f.launched && !f.blockstun && !f.guardBreak && !f.guarding && !f.recovery && !f.attack) {
-    if (f.ground && input.x && (f.bindUntil ?? 0) <= state.arenaFrame) f.facing = input.x;
+    if (input.x && (f.bindUntil ?? 0) <= state.arenaFrame) f.facing = input.x;
     move = input.x * (f.ground ? definition.run : definition.airSpeed) * speedScale;
     walking = Boolean(f.ground && move);
   }
@@ -1227,6 +1229,7 @@ function advanceSummon(state: MatchState, config: MatchConfig, previous: Duo<Pos
       summon.carry = { x: defender.x, y: defender.y, frame: summon.frame };
       defender.ground = null;
       defender.ignorePlatform = null;
+      if (defender.attack?.refundableEnergy) defender.energy = Math.min(MAX_ENERGY, defender.energy + defender.attack.refundableEnergy);
       defender.attack = null;
       defender.buffer = [];
       defender.dash = 0;
@@ -1656,7 +1659,8 @@ function applyLandedResponse(defender: FighterState, landed: Contact[], frame: n
   defender.poseEvent = { kind: action.lift ? 'launch' : reaction === 'heavy' ? 'heavy' : 'hurt', tick: frame };
   defender.reaction = { kind: reaction, elapsed: 0, facing: facing === 1 ? -1 : 1 };
   if (action.knockdown && !carryDive) startKnockdown(defender);
-  else if (airborne && action.lift > 0 && !defender.recovery && !carryDive) startLaunched(defender);
+  else if (airborne && action.lift > 0 && !defender.recovery && !carryDive &&
+      !(action.id === 'open-source-pool' && action.lift < WHALE_RULES.finalLift)) startLaunched(defender);
 }
 
 function settle(state: MatchState, config: MatchConfig, contacts: Contact[], events: CombatEvent[]) {
@@ -1726,6 +1730,7 @@ function settle(state: MatchState, config: MatchConfig, contacts: Contact[], eve
       events.push({ kind: 'parry', source: target, x, y, direction: defender.facing, impactTier: 'parry' });
       continue;
     }
+    if (defender.attack?.refundableEnergy) defender.energy = Math.min(MAX_ENERGY, defender.energy + defender.attack.refundableEnergy);
     defender.attack = null;
     delete defender.frogFollowup;
     if (blocked) {
@@ -2033,7 +2038,7 @@ export function step(state: MatchState, inputs: Duo<InputFrame>, config: MatchCo
     for(const cue of action.audioTimeline??[])if(cue.frame===attack.frame)events.push({kind:'action-audio',source:seat,x:fighter.x,y:fighter.y,actionAudio:{attack,cue}});
     if (attack.frame === action.startup) {
       spawnEntities(state,config);
-      if (action.frog === 'ascend') finishAscension(fighter,state);
+      if (action.frog === 'ascend') { finishAscension(fighter,state); delete attack.refundableEnergy; }
       fighter.attack = null;
     }
     return events;
