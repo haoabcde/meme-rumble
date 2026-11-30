@@ -45,6 +45,7 @@ export interface EntityState {
   hitTurrets?: import('./types.js').TurretKind[];
   hitTurretGroups?: string[];
   hitPylon?: boolean;
+  hitPylonGroups?: string[];
   hitProjectiles?: number[];
   hitEntities?: number[];
   hp?: number;

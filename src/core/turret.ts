@@ -6,7 +6,8 @@ const buildWaveRadius = 112;
 const turretKeyframes = [0, 3, 7, 11, 16, turretBuildTicks];
 /** A deployed turret survives exactly one damaging contact. */
 export const turretHealth = 2;
-export const pylonHealth = 110;
+/** A power pylon survives exactly two damaging contacts. */
+export const pylonHealth = 3;
 const turretIntervalSeconds = 2;
 const turretLifetimeSeconds = 30;
 const turretSlots = ['bolt', 'howitzer', 'bolt-second', 'howitzer-second'] as const;
@@ -41,7 +42,8 @@ export function plantPowerPylon(state: MatchState, source: 0 | 1, x: number, y: 
 }
 
 export function damagePowerPylon(state: MatchState, pylon: PowerPylon, events: CombatEvent[], amount = 45) {
-  pylon.hp = Math.max(0, pylon.hp - amount);
+  if (amount <= 0) return;
+  pylon.hp = Math.max(0, pylon.hp - 1);
   if (pylon.hp === 0 && state.powerPylons?.[pylon.owner] === pylon) {
     state.powerPylons[pylon.owner] = null;
     events.push({ kind: 'pylon-expire', source: pylon.owner, x: pylon.x, y: pylon.y, radius: pylon.radius });

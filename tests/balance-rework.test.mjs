@@ -207,21 +207,24 @@ test('Banana KQ bomb detonate respects 900 range and can be blocked frontally', 
 });
 
 test('team destructible objects keep HP while authored rice remains a temporary sticky field', () => {
-  // 1. Power Pylon (110 HP)
+  // 1. Power Pylon (three effective contacts)
   {
     const { state, config } = makeMatch([gaga.fighter, testFighter], 180);
     const [engineer, attacker] = state.fighters;
     step(state, [press('C', -1), NEUTRAL], config);
     advance(state, config, 20);
     assert.ok(state.powerPylons[0]);
-    assert.equal(state.powerPylons[0].hp, 110);
-    assert.equal(state.powerPylons[0].maxHp, 110);
+    assert.equal(state.powerPylons[0].hp, 3);
+    assert.equal(state.powerPylons[0].maxHp, 3);
     attacker.x = state.powerPylons[0].x + 50;
     attacker.facing = -1;
     engineer.x = 800; // Keep engineer clear of attacker melee reach while attacking pylon.
     step(state, [NEUTRAL, press('A')], config);
     advance(state, config, 25);
-    assert.equal(state.powerPylons[0].hp, 10);
+    assert.equal(state.powerPylons[0].hp, 2);
+    step(state, [NEUTRAL, press('A')], config);
+    advance(state, config, 25);
+    assert.equal(state.powerPylons[0].hp, 1);
     step(state, [NEUTRAL, press('A')], config);
     const ev = advance(state, config, 25);
     assert.equal(state.powerPylons[0], null);

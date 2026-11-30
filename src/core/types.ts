@@ -317,6 +317,7 @@ export interface Attack {
   hitTurrets?: TurretKind[];
   hitTurretGroups?: string[];
   hitPylon?: boolean;
+  hitPylonGroups?: string[];
   hitProjectiles?: number[];
   hitEntities?: number[];
   projectileSpawned?: boolean;

@@ -1169,6 +1169,26 @@ test('Gaga up+C plants a power pylon field that doubles friendly turret attack s
   assert.equal(expireEvents.filter(e => e.kind === 'turret-fire' && e.turretKind === 'bolt').length, 1);
 });
 
+test('three separate hit groups destroy the power pylon without counting active frames repeatedly', () => {
+  const box = { x: -100, y: -160, w: 200, h: 160 };
+  const move = { ...testFighter.actions[0], id: 'three-hit-pylon', startup: 0, active: 9,
+    hitbox: box, hitTimeline: [{ from: 0, to: 3, group: 'first', boxes: [box] },
+      { from: 3, to: 6, group: 'second', boxes: [box] },
+      { from: 6, to: 9, group: 'third', boxes: [box] }], damage: 1, advance: 0 };
+  const settings = { ...gagaConfig, fighters: [{ ...testFighter, actions: [move] }, gaga] };
+  const state = begin(settings);
+  state.fighters[0].x = 700; state.fighters[1].x = 1400;
+  state.powerPylons[1] = { owner: 1, x: 710, y: settings.arena.floor, facing: -1,
+    age: 0, remaining: 1080, radius: 400, hp: 3, maxHp: 3 };
+  state.fighters[0].attack = { id: move.id, frame: 0, connected: false, landed: false };
+  step(state, [NEUTRAL, NEUTRAL], settings); assert.equal(state.powerPylons[1].hp, 2);
+  step(state, [NEUTRAL, NEUTRAL], settings); assert.equal(state.powerPylons[1].hp, 2);
+  stepFor(state, 3, [NEUTRAL, NEUTRAL], settings); assert.equal(state.powerPylons[1].hp, 1);
+  const events = step(state, [NEUTRAL, NEUTRAL], settings);
+  assert.equal(state.powerPylons[1], null);
+  assert.equal(events.filter(event => event.kind === 'pylon-expire').length, 1);
+});
+
 test('Gaga power pylon lasts 18 seconds unless destroyed or replaced', () => {
   const state = begin(gagaConfig);
   state.fighters[1].x = gagaConfig.arena.right;

@@ -55,6 +55,7 @@ interface DestructibleTracker {
   hitTurrets?: TurretKind[];
   hitTurretGroups?: string[];
   hitPylon?: boolean;
+  hitPylonGroups?: string[];
   hitProjectiles?: number[];
   hitEntities?: number[];
 }
@@ -78,8 +79,10 @@ function damageDestructiblesInBoxes(
     damageTurret(state, turret, events, dmg);
   }
   const pylon = opposingPylon(state, source);
-  if (pylon && !tracker.hitPylon && boxes.some(hit => overlap(hit, pylonBox(pylon)))) {
-    tracker.hitPylon = true;
+  const alreadyHitPylon = group === undefined ? tracker.hitPylon : tracker.hitPylonGroups?.includes(group);
+  if (pylon && !alreadyHitPylon && boxes.some(hit => overlap(hit, pylonBox(pylon)))) {
+    if (group === undefined) tracker.hitPylon = true;
+    else (tracker.hitPylonGroups ??= []).push(group);
     damagePowerPylon(state, pylon, events, dmg);
   }
   state.projectiles = state.projectiles.filter(proj => {
