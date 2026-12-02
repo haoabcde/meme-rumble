@@ -1006,7 +1006,8 @@ export class Renderer {
       const authoredPose = Boolean(move?.animation?.length && sheet?.naturalWidth && pose !== undefined);
       const canDrawAction = !authoredPose && isGaga && move && f.hp && !f.recovery && !f.hitstun;
       const gagaPose = canDrawAction ? gagaActionPose(action ? gagaPoseAction(action) : move, phase, Boolean(f.ground)) : undefined;
-      const reaction = isGaga && f.hp && !move && !f.walk && !f.dash && !f.guarding ? f.reaction : undefined;
+      const reaction = isGaga && f.hp && !move && !f.walk && !f.dash && !f.guarding &&
+        (f.hitstun || f.launched || f.recovery || !f.moving) ? f.reaction : undefined;
       const hurtPose = reaction ? gagaReactionPose(reaction, f.vy) : undefined;
       const canWalk = isGaga && f.ground && f.hp && !move && !f.guarding && !f.dash &&
         !f.hitstun && !f.blockstun && !f.guardBreak && !f.recovery;

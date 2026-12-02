@@ -800,6 +800,26 @@ test('all four fighters turn in midair after the second jump and attack in the n
   }
 });
 
+test('all fighters can turn in midair after hitstun even with residual knockback', () => {
+  for (const { fighter: definition } of roster) {
+    for (const seat of [0, 1]) {
+      const settings = trainingOn(arenas.at(-1));
+      settings.fighters[seat] = definition;
+      const state = begin(settings), fighter = state.fighters[seat];
+      fighter.ground = null;
+      fighter.y -= 150;
+      fighter.vy = 0;
+      fighter.facing = 1;
+      fighter.push = 5;
+      step(state, inputForSeat(seat, input([], -1)), settings);
+      assert.equal(fighter.facing, -1, definition.id + ' seat ' + seat);
+      assert.ok(fighter.push > 0, 'turning preserves knockback');
+      step(state, inputForSeat(seat, input(['A'], -1)), settings);
+      assert.equal(fighter.facing, -1, definition.id + ' attacks toward input');
+    }
+  }
+});
+
 test('air dash after a double jump uses its own sampled direction and retains it', () => {
   const settings = trainingOn(arenas.at(-1));
   for (const seat of [0, 1]) {

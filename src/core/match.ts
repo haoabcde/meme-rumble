@@ -961,6 +961,12 @@ function motion(
   const arena = config.arena;
   const action = attackFor(config, state, seat);
   const speedScale=frogPowered(f,state)?FROG_RULES.poweredSpeed:1;
+  // Residual knockback can outlast hitstun. Once control returns, it must not
+  // prevent the player from turning in the air while momentum winds down.
+  if (!f.ground && input.x && !f.attack && !f.dash && !f.hitstun && !f.launched &&
+      !f.blockstun && !f.guardBreak && !f.recovery && (f.bindUntil ?? 0) <= state.arenaFrame) {
+    f.facing = input.x;
+  }
   // Airborne laughter holds the caster, but interruption or rice binding still releases them.
   if (!f.ground && action && 'frog' in action && (action.frog==='laugh'||action.frog==='global') &&
       !f.hitstun && !f.recovery && (f.bindUntil??0)<=state.arenaFrame) {
