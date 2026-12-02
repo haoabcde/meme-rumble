@@ -1484,12 +1484,12 @@ function castToLanding(state, settings) {
   return events;
 }
 
-test('Gaga spends half a stock and the box rises, falls, hits only once and builds on landing', () => {
+test('Gaga deploys the ground turret without energy and the box lands and builds', () => {
   const settings = { ...gagaConfig, training: true, arena: { ...gagaConfig.arena, platforms: [] } };
   const state = begin(settings);
   const [attacker, defender] = state.fighters;
   [attacker.x, defender.x] = [650, 890];
-  attacker.energy = ENERGY_PER_STOCK / 2;
+  attacker.energy = 0;
   step(state, [input(['C']), NEUTRAL], settings);
   assert.equal(attacker.energy, 0);
   assert.equal(attacker.attack.id, gagaActionIds.turret);
@@ -1582,7 +1582,7 @@ test('two distinct hit groups in a multi-hit move destroy either turret', () => 
   }
 });
 
-test('air I drops through platforms, keeps the opponent howitzer and costs half a stock', () => {
+test('air I drops through platforms and keeps the opponent howitzer without spending energy', () => {
   const { arena } = gagaConfig;
   const platforms = [397, 261, 130].map((rise, i) => ({
     id: 'tier-' + i, name: '台面', tier: 3 - i, left: 720, right: 1250, y: arena.floor - rise
@@ -1596,7 +1596,7 @@ test('air I drops through platforms, keeps the opponent howitzer and costs half 
   state.turrets.bolt = bolt;
   state.turrets.howitzer = { kind: 'howitzer', owner: 1, x: 300, y: arena.floor, facing: 1, age: 30, hp: 2 };
   const events = castToLanding(state, settings);
-  assert.equal(owner.energy, ENERGY_PER_STOCK / 2);
+  assert.equal(owner.energy, ENERGY_PER_STOCK);
   assert.ok(events.some(event => event.kind === 'swing' && event.actionId === gagaActionIds.howitzer));
   assert.deepEqual(events.filter(event => ['turret-burst','turret-land'].includes(event.kind)).map(event =>
     [event.kind, event.turretKind, event.source, event.y]), [
@@ -1605,6 +1605,19 @@ test('air I drops through platforms, keeps the opponent howitzer and costs half 
   assert.equal(state.turrets.bolt, bolt);
   assert.equal(state.turrets.howitzer.owner, 1);
   assert.equal(state.turrets['howitzer-second'].owner, 0);
+});
+
+test('both Gaga turrets can be deployed with zero energy and preserve existing energy', () => {
+  for (const airborne of [false, true]) {
+    for (const energy of [0, 75]) {
+      const state = begin(gagaConfig), owner = state.fighters[0];
+      owner.energy = energy;
+      if (airborne) Object.assign(owner, { ground: null, y: owner.y - 150, vy: 0 });
+      step(state, [input(['C']), NEUTRAL], gagaConfig);
+      assert.equal(owner.attack?.id, airborne ? gagaActionIds.howitzer : gagaActionIds.turret);
+      assert.equal(owner.energy, energy);
+    }
+  }
 });
 
 test('both deployed turret types deal one shockwave hit and push away from the center', () => {

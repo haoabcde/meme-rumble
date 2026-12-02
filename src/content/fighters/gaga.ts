@@ -1,5 +1,5 @@
 import { defineFighter, type NormalMove, type SignatureMove } from '../fighter-kit.js';
-import { ENERGY_PER_STOCK, MAX_ENERGY, type ActionDefinition } from '../../core/types.js';
+import { MAX_ENERGY, type ActionDefinition } from '../../core/types.js';
 import { summonFallFrames } from '../../core/summon.js';
 
 export const gagaActionIds = {
@@ -93,7 +93,7 @@ const gagaAirStrike: NormalMove = {
 
 export const gagaTurretActions: SignatureMove[] = [
   {
-    id: gagaActionIds.turret, name: '部署双管炮塔', slot: 'C', posture: 'ground', energyCost: ENERGY_PER_STOCK / 2,
+    id: gagaActionIds.turret, name: '部署双管炮塔', slot: 'C', posture: 'ground', energyCost: 0,
     startup: 16, active: 1, recovery: 17,
     hitbox: { x: 0, y: 0, w: 0, h: 0 }, hitTimeline: [],
     projectile: { kind: 'crate', turret: 'bolt', x: 55, y: -102, vx: 9.5, vy: -9.5, gravity: .92, reach: 0, radius: 22, halfWidth: 34 },
@@ -101,7 +101,7 @@ export const gagaTurretActions: SignatureMove[] = [
     stop: 3, advance: 0, swingOnActive: true, impact: 'medium', pose: 'strike'
   },
   {
-    id: gagaActionIds.howitzer, name: '空投榴弹炮', slot: 'C', posture: 'air', energyCost: ENERGY_PER_STOCK / 2,
+    id: gagaActionIds.howitzer, name: '空投榴弹炮', slot: 'C', posture: 'air', energyCost: 0,
     startup: 8, active: 1, recovery: 20,
     hitbox: { x: 0, y: 0, w: 0, h: 0 }, hitTimeline: [],
     projectile: { kind: 'crate', turret: 'howitzer', x: 48, y: -71, vx: 12, vy: 6, gravity: 1.1, reach: 0, radius: 23, halfWidth: 35 },
