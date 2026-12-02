@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createMatch,step} from '../dist/core/match.js';
 import {whale} from '../dist/content/fighters/whale.js';
-import {rules,testFighter} from '../dist/content/demo.js';
+import {rules,battleRules,testFighter} from '../dist/content/demo.js';
 import {arenas} from '../dist/content/arenas.js';
 import {NEUTRAL} from '../dist/core/types.js';
 import {riceRoll} from '../dist/core/whale-kit.js';
@@ -27,14 +27,21 @@ test('each pool wave lifts while the final wave launches, retaining twelve equal
   for(let frame=0;frame<250&&hits<12;frame++){
    const events=t.tick();
    for(const event of events.filter(e=>e.kind==='hit'&&e.source===source)){
-    hits++;assert.equal(event.amount,35);
+    hits++;assert.equal(event.amount,60);
     if(hits<12){assert.equal(t.target.vy,-4);assert.equal(t.target.ground,null);}
     else{assert.equal(t.target.vy,-18);assert.equal(t.target.ground,null);assert.equal(t.target.poseEvent.kind,'launch');}
    }
   }
-  assert.equal(hits,12);assert.equal(t.target.hp,580);
+  assert.equal(hits,12);assert.equal(t.target.hp,280);
   const y=t.target.y;t.run(10);assert.ok(t.target.y<y);
-  t.run(50);assert.equal(t.target.hp,580);
+  t.run(50);assert.equal(t.target.hp,280);
+ }
+});
+test('full whale ultimate does 252 damage with actual battle rules on both sides',()=>{
+ for(const source of [0,1]){
+  const t=setup(source,500);t.config.rules=battleRules;t.caster.energy=300;t.press('ULT');
+  const hits=t.run(250).filter(e=>e.kind==='hit'&&e.source===source);
+  assert.equal(hits.length,12);assert.equal(t.target.hp,748);
  }
 });
 test('tail requires two actual blocks before normal third contact; a lone third stage cannot bypass guard',()=>{
@@ -222,7 +229,7 @@ test('pool snapshots enemy feet, telegraphs 36 playable ticks (0.6 seconds), the
   const x=pool.x,y=pool.y;t.run(35);assert.equal(t.target.hp,1000);assert.equal(pool.age,35);
   const first=t.tick();assert.equal(first.filter(e=>e.kind==='hit').length,1);assert.equal(pool.age,36);
   const hits=[...first,...t.run(120)].filter(e=>e.kind==='hit'&&e.source===source);
-  assert.equal(hits.length,12);assert.ok(hits.every(e=>e.amount===35));assert.equal(t.target.hp,580);assert.equal(pool.x,x);assert.equal(pool.y,y);
+  assert.equal(hits.length,12);assert.ok(hits.every(e=>e.amount===60));assert.equal(t.target.hp,280);assert.equal(pool.x,x);assert.equal(pool.y,y);
   t.run(80);assert.equal(t.state.entities.length,0);
  }
 });
@@ -240,7 +247,7 @@ test('rice binds for 72 playable ticks (1.2 seconds) and can confirm into ultima
   t.press('ULT');while(t.state.freeze)t.tick();t.tick();assert.equal(t.caster.attack.id,'open-source');t.run(60);
   const e=t.state.entities.find(e=>e.definition.behavior==='pool');assert.ok(e);assert.ok(t.target.bindUntil-t.state.arenaFrame>=71);
   t.run(35);assert.equal(e.hits,0);assert.ok(t.target.bindUntil>t.state.arenaFrame);
-  const events=t.run(130);assert.equal(events.filter(e=>e.kind==='hit').length,12);assert.equal(t.target.hp,550);
+  const events=t.run(130);assert.equal(events.filter(e=>e.kind==='hit').length,12);assert.equal(t.target.hp,250);
  }
 });
 

@@ -1243,6 +1243,19 @@ test('a downward direction keeps C on its own skill even with three full stocks'
 
 const summonInput = input(['ULT']);
 
+test('Dijiang direct hit deals 300 damage under battle rules', () => {
+  const settings = { ...gagaConfig, rules: battleRules };
+  const state = begin(settings);
+  const [caster, opponent] = state.fighters;
+  caster.energy = MAX_ENERGY;
+  step(state, [summonInput, NEUTRAL], settings);
+  const events = stepFor(state, 48 + summonFallFrames + 1, [NEUTRAL, NEUTRAL], settings);
+  const hit = events.find(event => event.kind === 'hit' && event.source === 0);
+  assert.ok(hit);
+  assert.ok(Math.abs(hit.amount - 300) < 0.000001);
+  assert.equal(opponent.hp, 700);
+});
+
 test('ULT requires three bars and ground, without falling back to the C turrets', () => {
   const state = begin(gagaConfig);
   const [caster] = state.fighters;
@@ -1284,7 +1297,7 @@ test('Dijiang freezes the whole match and hits through guard once after a 0.6-se
   assert.equal(opponent.hp, 1000);
   const impact = step(state, [NEUTRAL, holdGuard], gagaConfig);
   assert.deepEqual(impact.map(event => event.kind), ['summon-impact', 'hit']);
-  assert.equal(impact[1].amount, 320);
+  assert.equal(impact[1].amount, 6000 / 7);
   assert.equal(opponent.guard, 100);
   assert.equal(opponent.vy, -16);
   assert.equal(caster.attack.id, gagaActionIds.dijiang);
@@ -1372,11 +1385,11 @@ test('Dijiang catches fighters on fixed and moving upper platforms in the dive a
       assert.deepEqual(events.map(event => event.kind), ['summon-catch', 'summon-impact', 'hit', 'knockdown']);
       assert.equal(target.recovery.phase, 'down');
       assert.equal(events[1].y, arena.floor);
-      assert.equal(events[2].amount, 320);
+      assert.equal(events[2].amount, 6000 / 7);
       assert.deepEqual([target.x, target.y, target.vy, target.ground], [landing, arena.floor, 0, 'floor']);
       stepFor(state, 25, undefined, settings);
       assert.equal(target.ground, 'floor');
-      assert.equal(target.hp, 680);
+      assert.equal(target.hp, 142.857);
     }
   }
 });

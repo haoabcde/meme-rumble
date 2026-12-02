@@ -203,7 +203,7 @@ const dijiang: Omit<ActionDefinition, 'slot' | 'energyCost'> = {
   id: gagaActionIds.dijiang, name: '帝江', posture: 'ground', summon: true,
   startup: summonFallFrames, active: 1, recovery: 22,
   hitbox: { x: 0, y: 0, w: 0, h: 0 }, hitTimeline: [],
-  damage: 320, hitstun: 30, blockstun: 0, guardCost: 0, push: 18, lift: 16, knockdown: true,
+  damage: 6000 / 7, hitstun: 30, blockstun: 0, guardCost: 0, push: 18, lift: 16, knockdown: true,
   stop: 6, advance: 0, impact: 'heavy', pose: 'rise'
 };
 

@@ -1788,7 +1788,7 @@ function settle(state: MatchState, config: MatchConfig, contacts: Contact[], eve
     defender.buffer = [];
     const baseDamage = action.damage + (shatter?.bonusDamage ?? 0);
     const pacing = config.rules.combatPacing;
-    const authoredDamage = action.fixedDamage ? baseDamage : Math.floor(baseDamage * Math.max(35, 100 - 8 * defender.combo) / 100);
+    const authoredDamage = action.fixedDamage || defender.combo === 0 ? baseDamage : Math.floor(baseDamage * Math.max(35, 100 - 8 * defender.combo) / 100);
     const rawDamage = attackDamage(authoredDamage, config.rules);
     const resisted = frogPowered(defender, state);
     const amount = Math.min(defender.hp, resisted ? Math.round(rawDamage * FROG_RULES.incomingDamage * 1000) / 1000 : rawDamage);
