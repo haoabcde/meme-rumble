@@ -25,7 +25,7 @@ const wave=(n:number,global=false):EntityDefinition=>{
  };
 };
 const laugh=(global=false):ActionDefinition&{slot:'B'}=>({
- id:global?'frog-laugh-global':'frog-laugh',name:global?'响彻天地':'捧腹大笑',slot:'B',direction:global?'up':undefined,posture:'any',frog:global?'global':'laugh',
+ id:global?'frog-laugh-global':'frog-laugh',name:global?'响彻天地':'捧腹大笑',slot:'B',direction:global?'down':undefined,posture:'any',frog:global?'global':'laugh',
  audioTimeline:[{frame:0,clip:global?'ha':'laugh',channel:'voice',stopOnInterrupt:true},...(global?[sfx(32,'global-wave')]:[sfx(16,'wave'),sfx(26,'wave'),sfx(36,'wave')])],
  startup:global?32:16,active:global?1:21,recovery:18,hitTimeline:[],hitbox:{x:0,y:0,w:1,h:1},damage:0,hitstun:0,blockstun:0,guardCost:0,push:0,lift:0,stop:0,advance:0,pose:'rise',
  entities:global?[wave(0,true)]:[wave(0),wave(1),wave(2)],feedback:{color:'#ffe5ac',shake:2,flash:.5}

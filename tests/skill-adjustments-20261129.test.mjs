@@ -46,12 +46,12 @@ test('continuous real-contact rolls approximate 30%, rather than guaranteed or r
  assert.ok(count>=260&&count<=340,'1000 serialized contact rolls: '+count);
 });
 
-test('up skill one has four times ordinary radius, bounded circular contact, no launch and retained powered damage',()=>{
+test('down skill one has four times ordinary radius, bounded circular contact, no launch and retained powered damage',()=>{
  for(const powered of [false,true])for(const seat of [0,1])for(const [distance,hit]of [[900,true],[1450,false]]){
   const defs=[testFighter,testFighter];defs[seat]=frog.fighter;const {state,config}=fixture(defs);
   const actor=state.fighters[seat],target=state.fighters[1-seat];actor.x=2500;target.x=actor.x+(seat?-1:1)*distance;
   if(powered)actor.ascendUntil=1000;
-  const inputs=[NEUTRAL,NEUTRAL];inputs[seat]=command(['B'],0,-1);step(state,inputs,config);
+  const inputs=[NEUTRAL,NEUTRAL];inputs[seat]=command(['B'],0,1);step(state,inputs,config);
   const wide=actionFor(config,state,seat);actor.attack.id='frog-laugh';const normal=actionFor(config,state,seat);actor.attack.id=wide.id;
   assert.equal(wide.entities[0].hitbox.w,normal.entities[0].hitbox.w*4);assert.equal(wide.entities[0].lift,0);
   const events=[];for(let i=0;i<65;i++)events.push(...step(state,[NEUTRAL,NEUTRAL],config));
@@ -60,7 +60,7 @@ test('up skill one has four times ordinary radius, bounded circular contact, no 
  }
  const {state,config}=fixture([frog.fighter,testFighter]);state.fighters[1].x=state.fighters[0].x+950;
  state.fighters[1].y=300;state.fighters[1].ground='high';config.arena={...arena,platforms:[{id:'high',name:'high',tier:1,left:2000,right:2500,y:300}]};
- step(state,[command(['B'],0,-1),NEUTRAL],config);
+ step(state,[command(['B'],0,1),NEUTRAL],config);
  const hits=[];for(let i=0;i<65;i++)hits.push(...step(state,[NEUTRAL,NEUTRAL],config));
  assert.equal(hits.some(e=>e.kind==='hit'),false,'outside circle despite overlapping bounding square');
 });

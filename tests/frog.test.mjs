@@ -33,14 +33,14 @@ test('laugh deals three independent circular hits then launches; out-of-radius e
  for(const source of [0,1]){const t=setup(source,190);t.press('B');const hits=t.run(90).filter(e=>e.kind==='hit'&&e.source===source);assert.deepEqual(hits.map(e=>e.amount),[28,28,44]);assert.equal(t.target.hp,900);assert.equal(t.caster.x,t.config.arena.spawn[source]);}
  const far=setup(0,330);far.press('B');assert.equal(far.run(80).some(e=>e.kind==='hit'),false);
 });
-test('up skill one is a four-radius local circle with no launch and no separate cooldown',()=>{
+test('down skill one is a four-radius local circle with no launch and no separate cooldown',()=>{
  for(const source of [0,1]){
-  const t=setup(source,900);t.press('B',-1);assert.equal(t.run(30).some(e=>e.kind==='hit'),false);
+  const t=setup(source,900);t.press('B',1);assert.equal(t.run(30).some(e=>e.kind==='hit'),false);
   const hits=t.run(30).filter(e=>e.kind==='hit');assert.equal(hits.length,1);assert.equal(hits[0].amount,25);
   assert.equal(t.target.ground,'floor');assert.equal(t.target.vy,0);
   t.target.x=t.caster.x+(source?-1:1)*900;
-  t.press('B',-1);assert.equal(t.caster.attack.id,'frog-laugh-global');assert.equal(t.run(60).filter(e=>e.kind==='hit').length,1);
-  const far=setup(source,1200);far.press('B',-1);assert.equal(far.run(70).some(e=>e.kind==='hit'),false);
+  t.press('B',1);assert.equal(t.caster.attack.id,'frog-laugh-global');assert.equal(t.run(60).filter(e=>e.kind==='hit').length,1);
+  const far=setup(source,1200);far.press('B',1);assert.equal(far.run(70).some(e=>e.kind==='hit'),false);
  }
 });
 
@@ -163,14 +163,14 @@ test('angel takes 0.7x actual melee and rice damage on either seat, without heal
  }
 });
 
-test('unempowered skill one rejects both airborne variants without delaying a cast until landing',()=>{
- for(const source of [0,1])for(const up of [0,-1]){
+test('all skill-one inputs require the ground until ascension, then use their normal move mapping in the air',()=>{
+ for(const source of [0,1])for(const direction of [0,-1,1]){
   const t=setup(source,1200);t.caster.ground=null;t.caster.y=400;t.caster.vy=0;
-  const refused=t.press('B',up);assert.equal(refused.find(event=>event.kind==='skill-unavailable')?.requirement,'ground');
+  const refused=t.press('B',direction);assert.equal(refused.find(event=>event.kind==='skill-unavailable')?.requirement,'ground');
   assert.equal(t.caster.attack,null);assert.equal(t.caster.frogCasts,undefined);assert.equal(t.caster.buffer.length,0);
   assert.ok(t.caster.y>400);t.run(60);assert.equal(t.caster.frogCasts,undefined);
   t.caster.ground=null;t.caster.y=400;t.caster.ascendUntil=t.state.arenaFrame+900;
-  t.press('B',up);assert.equal(t.caster.attack.id,up?'frog-laugh-global':'frog-laugh');assert.equal(t.caster.y,400);
+  t.press('B',direction);assert.equal(t.caster.attack.id,direction===1?'frog-laugh-global':'frog-laugh');assert.equal(t.caster.y,400);
  }
 });
 
@@ -318,7 +318,8 @@ test('interruption or buff expiry cancels the automatic laugh without leaking it
 
 test('frog voice mapping follows skill activation and holding C emits only one random cue',()=>{
  const ordinary=setup(0,1200);const b=ordinary.press('B').filter(e=>e.kind==='action-audio');assert.equal(b.length,1);assert.equal(b[0].actionAudio.cue.clip,'laugh');
- const up=setup(0,1200);assert.equal(up.press('B',-1).find(e=>e.kind==='action-audio').actionAudio.cue.clip,'ha');
+ const up=setup(0,1200);assert.equal(up.press('B',-1).find(e=>e.kind==='action-audio').actionAudio.cue.clip,'laugh');
+ const down=setup(0,1200);assert.equal(down.press('B',1).find(e=>e.kind==='action-audio').actionAudio.cue.clip,'ha');
  for(const source of [0,1]){
   const t=setup(source,1200);const frames=[];
   for(let i=0;i<40;i++){const h=hold(i===0?['C']:[]);frames.push(...t.tick(source===0?h:NEUTRAL,source===1?h:NEUTRAL));}

@@ -56,7 +56,7 @@ const fighterRoles: Record<string, string> = {
   banana: '蓄泪喷射 · 距离压制',
   gaga: '长杆进攻 · 炮台牵制'
 };
-type MovePrompt = { slot: Slot; direction?: Direction; label: string };
+type MovePrompt = { slot: Slot; direction?: Direction; alternateDirection?: 'up' | 'down'; label: string };
 const commonMovePrompts: MovePrompt[] = [
   { slot: 'A', label: '普攻' },
   { slot: 'A', direction: 'up', label: '地面挑空' },
@@ -533,7 +533,11 @@ function commandHint(seat: Seat, move: MovePrompt, comboKeys: Slot[] = [], hold 
   const keys: Control[] = [...comboKeys, move.slot];
   if (move.direction === 'up' || move.direction === 'down') keys.unshift(move.direction);
   const prefix = (hold ? '按住 ' : '') + (move.direction === 'forward' ? '前+' : move.direction === 'back' ? '后+' : '');
-  return prefix + keyHint(preferences, mode === 'online' && seat === onlineSeat ? 0 : seat, keys, '+');
+  const bindingSeat = mode === 'online' && seat === onlineSeat ? 0 : seat;
+  const primary = prefix + keyHint(preferences, bindingSeat, keys, '+');
+  return move.alternateDirection
+    ? primary + ' / ' + keyHint(preferences, bindingSeat, [move.alternateDirection, ...keys], '+')
+    : primary;
 }
 
 function actionNeedsHold(action: FighterAction) {
@@ -647,6 +651,8 @@ function renderMoveList(list: HTMLElement, fighter: FighterDefinition, seat: Sea
   const rows = visible.flatMap(prompt => {
     const moves = directMoves(fighter, prompt);
     if (!moves.length) return [];
+    const shownPrompt: MovePrompt = moves[0].id === 'frog-laugh'
+      ? { ...prompt, alternateDirection: 'up' } : prompt;
     if (detailed) return moves.map(action => {
       const name = action.name ?? prompt.label;
       const use = moveUses[action.id];
@@ -659,7 +665,7 @@ function renderMoveList(list: HTMLElement, fighter: FighterDefinition, seat: Sea
       const counter = !isAttack(action) ? fighter.actions.find(move => move.id === action.counterTo)?.name : undefined;
       const counterNote = counter ? '防反成功 → ' + counter : undefined;
       const detail = [formNote, use, counterNote, postureHint(action, form, fighter.id), costHint(action)].filter(Boolean).join(' · ');
-      return makeMoveRow(seat, prompt, (hold ? '「按住」' : '') + name, detail, undefined, hold);
+      return makeMoveRow(seat, shownPrompt, (hold ? '「按住」' : '') + name, detail, undefined, hold);
     });
     const action = moves[0];
     const usage = action.name ?? prompt.label;
@@ -669,7 +675,7 @@ function renderMoveList(list: HTMLElement, fighter: FighterDefinition, seat: Sea
     const detail = moves.length === 1 ? postureHint(action) + ' · ' + costHint(action)
       : sharedCost ? '地空 · ' + costHint(action)
       : moves.map(move => (move.posture === 'air' ? '空' : '地') + ' ' + costHint(move)).join('／');
-    return [makeMoveRow(seat, prompt, name, detail, undefined, hold)];
+    return [makeMoveRow(seat, shownPrompt, name, detail, undefined, hold)];
   });
   if (detailed) for (const action of fighter.actions) {
     if (action.linkOnly || (isAttack(action) && action.requiresJo) || (!action.comboKeys?.length && (!action.direction ||
