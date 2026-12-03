@@ -1,8 +1,9 @@
 import { bananaActionIds } from '../content/fighters/banana.js';
+import { frogPowered, FROG_RULES } from '../core/frog-kit.js';
 import { turretBoosted } from '../core/turret.js';
-import { isAttack, MAX_ENERGY, MAX_TEARS, TEAR_UNITS_PER_POINT } from '../core/types.js';
+import { isAttack, MAX_TEARS, TEAR_UNITS_PER_POINT } from '../core/types.js';
 import { NEUTRAL, type Axis, type InputFrame, type MatchConfig, type MatchState } from '../core/types.js';
-import { actionFor } from '../core/match.js';
+import { actionFor, ultimateAvailability } from '../core/match.js';
 import { approachPlatform } from './navigation.js';
 
 const toward = (from: number, to: number) => Math.sign(to - from) as Axis;
@@ -11,53 +12,58 @@ export type CpuDifficulty = 'easy' | 'normal' | 'hard';
 
 const tactics = {
   easy: {
-    guardAfter: 8, guardWindow: 8, counter: false,
-    attackInterval: 108, attackWindow: 10, followUpLimit: 0,
+    guardAfter: 20, guardWindow: 12, confirmAfter: 0,
+    attackInterval: 156, attackWindow: 14, followUpLimit: 0,
     specialInterval: 3, specialOffset: 1, pursuitWindow: 52, rushInterval: 0, sprayHold: 12
   },
   normal: {
-    guardAfter: 4, guardWindow: 18, counter: true,
-    attackInterval: 80, attackWindow: 16, followUpLimit: 2,
-    specialInterval: 2, specialOffset: 0, pursuitWindow: 96, rushInterval: 24, sprayHold: 42
+    guardAfter: 14, guardWindow: 22, confirmAfter: 10,
+    attackInterval: 108, attackWindow: 14, followUpLimit: 2,
+    specialInterval: 2, specialOffset: 0, pursuitWindow: 72, rushInterval: 24, sprayHold: 30
   },
   hard: {
-    guardAfter: 2, guardWindow: 34, counter: true,
-    attackInterval: 34, attackWindow: 14, followUpLimit: 5,
-    specialInterval: 1, specialOffset: 0, pursuitWindow: 96, rushInterval: 18, sprayHold: 72
+    guardAfter: 9, guardWindow: 34, confirmAfter: 7,
+    attackInterval: 65, attackWindow: 12, followUpLimit: 3,
+    specialInterval: 2, specialOffset: 0, pursuitWindow: 88, rushInterval: 20, sprayHold: 48
   }
 } as const;
 
-const openingDelay = 8;
+const openingDelays = [0, 7, 3, 11] as const;
 
 export function cpuInput(state: MatchState, config: MatchConfig, difficulty: CpuDifficulty = 'normal'): InputFrame {
-  if (state.phase !== 'fight' || state.cutIn || state.summon?.phase === 'cut-in') return NEUTRAL;
+  if (state.phase !== 'fight' || state.cutIn || state.timeStop || state.summon?.phase === 'cut-in') return NEUTRAL;
   const [opponent, cpu] = state.fighters;
-  if (cpu.hitstun || cpu.guardBreak || cpu.recovery) return NEUTRAL;
+  if (cpu.hitstun || cpu.blockstun || cpu.guardBreak || cpu.recovery || cpu.launched) return NEUTRAL;
   const distance = Math.abs(opponent.x - cpu.x);
   const direction = toward(cpu.x, opponent.x);
   const higher = cpu.y - opponent.y;
   const beat = state.frame % 48;
   const tactic = tactics[difficulty];
+  const playerMove = difficulty === 'easy' && opponent.attack ? actionFor(config, state, 0) : undefined;
+  const playerStartingMove = Boolean(playerMove && opponent.attack &&
+    opponent.attack.frame < playerMove.startup + Math.min(3, playerMove.active));
   // Share attack openings across ordinary attacks and character-specific moves.
   // Navigation and defence use separate timing so a closed opening cannot strand the CPU.
-  const attackCycle = Math.max(0, state.arenaFrame - openingDelay);
-  const attackBeat = attackCycle % tactic.attackInterval;
-  const attackOpening = state.arenaFrame >= openingDelay && attackBeat < tactic.attackWindow;
-  const specialOpening = attackOpening &&
-    Math.floor(attackCycle / tactic.attackInterval) % tactic.specialInterval === tactic.specialOffset;
+  const cycle = Math.floor(state.arenaFrame / tactic.attackInterval);
+  const attackBeat = state.arenaFrame % tactic.attackInterval;
+  const opening = tactic.guardAfter + openingDelays[cycle % openingDelays.length];
+  const attackOpening = !playerStartingMove && attackBeat >= opening && attackBeat < opening + tactic.attackWindow;
+  const specialOpening = attackOpening && cycle % tactic.specialInterval === tactic.specialOffset;
+  const alternateSkill = Math.floor(cycle / tactic.specialInterval) % 2 === 1;
   const pursuing = !cpu.ground || state.arenaFrame % 96 < tactic.pursuitWindow;
-  const advance = pursuing && distance > 76 ? direction : 0;
-  const { actions, airDash, airJump } = config.fighters[1];
+  const approachDistance = difficulty === 'easy' && !attackOpening ? 155 : 76;
+  const advance = (pursuing || distance > 320) && distance > approachDistance ? direction : 0;
+  const { id, actions, airDash, airJump } = config.fighters[1];
 
   const tears = (cpu.tearUnits ?? 0) / TEAR_UNITS_PER_POINT;
   const bananaMoves = cpu.tearUnits === undefined ? [] : config.fighters[1].actions.filter(isAttack);
   const pressure = bananaMoves.find(action => action.id === bananaActionIds.pressure)?.hitbox;
   const uppercut = bananaMoves.find(action => action.id === bananaActionIds.uppercut)?.hitbox;
   const sprayReach = pressure ? pressure.x + pressure.w : 0;
-  const canUseWave = specialOpening && !state.freeze && cpu.ground && tears >= 30 && distance >= 300 && distance < 850 &&
+  const canUseWave = specialOpening && !state.freeze && cpu.ground && tears >= 24 && distance >= 300 && distance < 850 &&
     Math.abs(higher) < 70 && direction === cpu.facing &&
     (cpu.bananaWaveCooldownUntil ?? 0) <= state.arenaFrame;
-  if (canUseWave && (!cpu.attack || cpu.attack.id === bananaActionIds.recharge)) {
+  if (canUseWave && cpu.attack?.id === bananaActionIds.recharge) {
     return { x: 0, y: -1, pressed: ['C'] };
   }
   if (cpu.attack?.id === bananaActionIds.pressure && !cpu.attack.released &&
@@ -69,7 +75,9 @@ export function cpuInput(state: MatchState, config: MatchConfig, difficulty: Cpu
     return { x: 0, y: 0, pressed: [], held: ['C'] };
   }
   if (cpu.attack) {
-    if (!tactic.followUpLimit || opponent.combo >= tactic.followUpLimit || !cpu.attack.landed || state.freeze !== 1 || distance > 160) return NEUTRAL;
+    const reactionAge = opponent.reaction?.elapsed ?? 0;
+    if (state.freeze || !tactic.followUpLimit || opponent.combo >= tactic.followUpLimit || !cpu.attack.landed ||
+        !opponent.hitstun || reactionAge !== tactic.confirmAfter || distance > 160) return NEUTRAL;
     const links = actionFor(config, state, 1)?.cancelOnHit;
     if (cpu.ground && links?.includes('jump')) return { x: direction, y: 0, pressed: ['jump'] };
     const followUps = actions.filter(action => links?.includes(action.id));
@@ -80,26 +88,46 @@ export function cpuInput(state: MatchState, config: MatchConfig, difficulty: Cpu
   }
   if (state.freeze) return NEUTRAL;
   if (opponent.recovery) return distance > 134 ? { x: advance, y: 0, pressed: [] } : NEUTRAL;
-  if (cpu.blockstun) {
-    const canRetaliate = tactic.counter && attackOpening && cpu.blockstun === Math.min(4, config.rules.inputBuffer) &&
-      distance < 112 && Math.abs(higher) < 55;
-    return canRetaliate ? { x: direction, y: 0, pressed: ['A'] } : NEUTRAL;
+  if (cpu.dash) return NEUTRAL;
+  const threat = opponent.attack && opponent.attack.frame >= tactic.guardAfter && distance < 145 && Math.abs(higher) < 95;
+  if (threat && cpu.ground && beat < tactic.guardWindow) {
+    return { x: direction, y: 1, pressed: [] };
   }
-  if (cpu.dash) {
-    return attackOpening && distance < 116 && Math.abs(higher) < 72 && !opponent.guarding
-      ? { x: direction, y: 0, pressed: ['A'] } : NEUTRAL;
+  if (specialOpening) {
+    const goodUltimatePosition = id === 'frog' ? distance >= 240 && distance < 800
+      : id === 'gaga' ? opponent.ground === 'floor' && distance >= 180 && distance < 680
+      : id === 'whale' ? distance < 700 && (distance >= 180 || (opponent.bindUntil ?? 0) > state.arenaFrame)
+      : id === 'banana' && (cpu.joAwakened ? distance < 840 : distance < 170 || distance >= 300 && distance < 720);
+    if (goodUltimatePosition && !ultimateAvailability(state, config, 1).reason) {
+      return { x: direction, y: 0, pressed: ['ULT'] };
+    }
   }
-  if (opponent.attack && opponent.attack.frame >= tactic.guardAfter && distance < 140 && cpu.ground && beat < tactic.guardWindow) {
-    return { x: 0, y: 1, pressed: [] };
+  if (canUseWave) return { x: 0, y: -1, pressed: ['C'] };
+  if (specialOpening && id === 'whale') {
+    if (cpu.ground && alternateSkill && (cpu.whaleMana ?? 0) >= 20 && distance >= 195 && distance < 550 && Math.abs(higher) < 100) {
+      return { x: direction, y: 0, pressed: ['C'] };
+    }
+    if (distance >= 65 && distance <= 455 && Math.abs(higher) < 90) {
+      return { x: direction, y: 0, pressed: ['B'] };
+    }
+  }
+  if (specialOpening && id === 'frog' && (cpu.ground || frogPowered(cpu, state))) {
+    const near = FROG_RULES.laughRadius * (frogPowered(cpu, state) ? FROG_RULES.poweredLaughRange : 1);
+    if (alternateSkill && distance < near * .82 && Math.abs(higher) < near * .65) {
+      return { x: direction, y: 0, pressed: ['B'] };
+    }
+    if (distance >= near * .82 && distance < 650 && Math.abs(higher) < 140) {
+      return { x: direction, y: 1, pressed: ['B'] };
+    }
   }
   if (attackOpening && !cpu.ground && distance < 127 && higher > -95 && higher < 92) {
     return { x: direction, y: 0, pressed: ['A'] };
   }
-  if (specialOpening && config.fighters[1].id === 'gaga') {
-    if (cpu.ground && opponent.attack && opponent.attack.frame >= tactic.guardAfter && distance < 145 && beat % 16 === 6) {
-      return { x: 0, y: 1, pressed: ['B'] };
+  if (specialOpening && id === 'gaga') {
+    if (cpu.ground && threat && alternateSkill) {
+      return { x: direction, y: 1, pressed: ['C'] };
     }
-    if (cpu.ground && opponent.crystalMark?.source === 1) {
+    if (cpu.ground && alternateSkill && opponent.crystalMark?.source === 1 && distance < 400 && Math.abs(higher) < 150) {
       return { x: direction, y: -1, pressed: ['B'] };
     }
     if (cpu.ground && higher > 50 && higher < 210 && distance >= 70 && distance <= 215) {
@@ -108,29 +136,35 @@ export function cpuInput(state: MatchState, config: MatchConfig, difficulty: Cpu
     if (!cpu.ground && higher < -70 && distance < 165) {
       return { x: direction, y: 0, pressed: ['B'] };
     }
-    if (cpu.ground && distance >= 130 && distance < 580 && Math.abs(higher) < 150) {
+    const kind = cpu.ground ? 'bolt' : 'howitzer';
+    const ownedTurret = Object.values(state.turrets).find(turret => turret?.owner === 1 && turret.kind === kind);
+    if (alternateSkill && !ownedTurret && distance >= 240 && distance < 550 && higher > -220 && higher < 65 &&
+        (cpu.turretCooldownUntil?.[kind] ?? 0) <= state.arenaFrame) {
+      return { x: direction, y: 0, pressed: ['C'] };
+    }
+    if (alternateSkill && cpu.ground && ownedTurret && !turretBoosted(state, ownedTurret) &&
+        Math.abs(cpu.x - ownedTurret.x) < 380 && Math.abs(cpu.y - ownedTurret.y) < 130 &&
+        (cpu.pylonCooldownUntil ?? 0) <= state.arenaFrame) {
+      return { x: toward(cpu.x, ownedTurret.x), y: -1, pressed: ['C'] };
+    }
+    const swordRange = alternateSkill ? 65 : 130;
+    if (cpu.ground && distance >= swordRange && distance < 580 && Math.abs(higher) < 150 &&
+        (cpu.gagaSwordCooldownUntil ?? 0) <= state.arenaFrame) {
       return { x: direction, y: 0, pressed: ['B'] };
     }
-    const ownedTurret = [state.turrets.bolt, state.turrets.howitzer].find(t => t && t.owner === 1 && !turretBoosted(state, t));
-    if (cpu.ground && ownedTurret && Math.abs(cpu.x - ownedTurret.x) < 420 && Math.abs(cpu.y - ownedTurret.y) < 160) {
-      return { x: direction, y: 0, pressed: ['C'], sampled: { C: { x: direction, y: -1 } } };
+  }
+  if (specialOpening && id === 'banana') {
+    if ((cpu.joAwakened || tears >= 25) && uppercut && higher > 60 && higher < -uppercut.y - 25 && distance < 110) {
+      return { x: direction, y: -1, pressed: ['B'] };
+    }
+    if (!cpu.ground && (cpu.joAwakened || tears >= 10) && distance >= 110 && distance < 310 && higher < 40 && higher > -200) {
+      return { x: direction, y: 0, pressed: ['B'] };
+    }
+    if (cpu.ground && (cpu.joAwakened || tears >= 16) && Math.abs(higher) < 54 && distance >= 60 && distance <= sprayReach - 8) {
+      return { x: direction, y: 0, pressed: ['B'], held: ['B'] };
     }
   }
-  if (specialOpening && cpu.tearUnits !== undefined && cpu.ground) {
-    if (cpu.energy >= MAX_ENERGY && distance < 840 && higher > -41 && higher < 150) {
-      return { x: 0, y: 0, pressed: ['ULT'] };
-    }
-    if (!cpu.joAwakened && cpu.energy >= MAX_ENERGY && distance >= 310) {
-      return { x: 0, y: 1, pressed: ['ULT'] };
-    }
-    if (tears >= 35 && uppercut && higher > 60 && higher < -uppercut.y - 25 && distance < 110) {
-      return { x: 0, y: -1, pressed: ['B'] };
-    }
-    if (tears >= 16 && Math.abs(higher) < 54 && distance >= 105 && distance <= sprayReach - 8) {
-      return { x: 0, y: 0, pressed: ['B'], held: ['B'] };
-    }
-  }
-  if (cpu.tearUnits !== undefined && cpu.ground && distance >= 310 && Math.abs(higher) < 70 &&
+  if (cpu.tearUnits !== undefined && !cpu.joAwakened && cpu.ground && distance >= 310 && Math.abs(higher) < 70 &&
     tears < 40 && (difficulty !== 'easy' || specialOpening)) {
     return { x: 0, y: 0, pressed: ['C'], held: ['C'] };
   }
@@ -152,7 +186,8 @@ export function cpuInput(state: MatchState, config: MatchConfig, difficulty: Cpu
   if (higher < -64 && cpu.ground && cpu.ground !== 'floor' && beat % 19 === 8) {
     return { x: direction, y: 1, pressed: ['jump'] };
   }
-  if (tactic.rushInterval && distance > 260 && cpu.ground === 'floor' && state.frame % tactic.rushInterval === 0) {
+  if (tactic.rushInterval && distance > 420 && cpu.ground === 'floor' && state.arenaFrame >= opening &&
+      state.arenaFrame % tactic.rushInterval === 0) {
     return { x: direction, y: 0, pressed: ['dash'] };
   }
   if (attackOpening && cpu.ground && distance < 113 && Math.abs(higher) < 87) {

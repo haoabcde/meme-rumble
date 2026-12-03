@@ -59,23 +59,49 @@ test('three difficulties separate action starts, hits and damage in continuous 3
   }
 });
 
-test('hard guards earliest and easy delays or misses the opening of a real attack', () => {
-  const reactions = levels.map(level => {
+test('CPU waits for a readable windup, with slower guards on easier settings', () => {
+  function reaction(level, startup, startFrame = 0) {
     const { config, state, opponent, cpu } = begin(ring, testFighter);
+    config.fighters[0] = { ...testFighter, actions: [{ ...testFighter.actions[0], startup }] };
+    state.frame = startFrame;
+    state.arenaFrame = 33;
     cpu.x = opponent.x + 76;
     step(state, [{ x: 1, y: 0, pressed: ['A'] }, NEUTRAL], config);
-    for (let tick = 0; tick < 12; tick++) {
+    for (let tick = 0; tick < startup; tick++) {
       const response = cpuInput(state, config, level);
       if (response.y === 1 && !response.pressed.length) return opponent.attack.frame;
       step(state, [NEUTRAL, response], config);
     }
     return Infinity;
-  });
-  assert.deepEqual(reactions, [Infinity, 4, 2]);
+  }
+  assert.deepEqual(levels.map(level => reaction(level, 5)), [Infinity, Infinity, Infinity]);
+  assert.deepEqual(levels.map(level => reaction(level, 32)), [Infinity, 14, 9]);
+  assert.equal(reaction('easy', 32, 30), 20);
+});
+
+test('easy keeps its distance between attacks and lets a player finish a nearby skill windup', () => {
+  const { config, state, cpu, opponent } = begin(ring, testFighter);
+  cpu.x = opponent.x + 140;
+  for (let tick = 0; tick < 20; tick++) {
+    assert.deepEqual(cpuInput(state, config, 'easy'), NEUTRAL);
+    step(state, [NEUTRAL, NEUTRAL], config);
+  }
+
+  cpu.x = opponent.x + 76;
+  step(state, [{ x: 1, y: 0, pressed: ['B'] }, NEUTRAL], config);
+  assert.equal(opponent.attack.id, 'test-b');
+  let landed = false;
+  for (let tick = 0; tick < 16 && !landed; tick++) {
+    const response = cpuInput(state, config, 'easy');
+    assert.equal(response.pressed.length, 0);
+    landed = step(state, [NEUTRAL, response], config).some(event => event.kind === 'hit' && event.source === 0);
+  }
+  assert.ok(landed);
 });
 
 test('special attacks use their difficulty openings even with ample resources and valid spacing', () => {
-  for (const id of ['gaga', 'banana']) {
+  for (const { fighter: definition } of roster) {
+    const { id } = definition;
     const { config, state, cpu, opponent } = begin(ring, fighter(id));
     cpu.x = opponent.x + 400;
     cpu.energy = MAX_ENERGY;
@@ -88,6 +114,26 @@ test('special attacks use their difficulty openings even with ample resources an
       return starts;
     });
     assert.ok(selected[0] > 0 && selected[0] < selected[1] && selected[1] < selected[2], `${id}: ${selected}`);
+  }
+});
+
+test('each CPU fighter can cast a regular skill and spend a full meter on its real ultimate', () => {
+  for (const { fighter: definition } of roster) {
+    for (const [energy, slot] of [[0, 'B'], [MAX_ENERGY, 'ULT']]) {
+      const { config, state, cpu, opponent } = begin(ring, definition);
+      cpu.x = opponent.x + 400;
+      cpu.energy = energy;
+      state.arenaFrame = 14;
+      const response = cpuInput(state, config);
+      const events = step(state, [NEUTRAL, response], config);
+      if (slot === 'ULT') {
+        assert.deepEqual(response.pressed, ['ULT'], definition.id);
+        assert.equal(cpu.energy, 0, definition.id);
+      } else {
+        assert.ok(cpu.attack || events.some(event => event.kind === 'swing'), definition.id);
+        assert.ok(response.pressed.some(key => key === 'B' || key === 'C'), definition.id);
+      }
+    }
   }
 });
 
@@ -106,7 +152,7 @@ test('the CPU limits sustained banana spray without changing player-held spray',
     }
     return sustained;
   });
-  assert.deepEqual(durations.slice(0, 3), [12, 42, 72]);
+  assert.deepEqual(durations.slice(0, 3), [12, 30, 48]);
   assert.ok(durations[3] > durations[2]);
 });
 
