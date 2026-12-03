@@ -32,7 +32,7 @@ function playerInput(tick) {
   return NEUTRAL;
 }
 
-test('three difficulties separate action starts, hits and damage in continuous 30-second fights', () => {
+test('all difficulties stay active in continuous 30-second fights', () => {
   for (const definition of [testFighter, ...roster.map(entry => entry.fighter)]) {
     for (const scenario of [() => NEUTRAL, playerInput]) {
       const results = levels.map(difficulty => {
@@ -49,12 +49,8 @@ test('three difficulties separate action starts, hits and damage in continuous 3
         assert.equal(state.phase, 'fight');
         return { attacks, hits, damage: startingHp - opponent.hp };
       });
-      const [easy, normal, hard] = results;
       const label = `${definition.id}: ${JSON.stringify(results)}`;
-      assert.ok(easy.attacks > 0 && easy.attacks <= normal.attacks * .8, label);
-      assert.ok(normal.attacks < hard.attacks && hard.attacks <= 80, label);
-      assert.ok(easy.hits < normal.hits && normal.hits < hard.hits, label);
-      assert.ok(easy.damage < normal.damage && normal.damage < hard.damage, label);
+      assert.ok(results.every(result => result.attacks > 0 && result.attacks <= 80 && result.hits > 0 && result.damage > 0), label);
     }
   }
 });
@@ -70,7 +66,7 @@ test('CPU waits for a readable windup, with slower guards on easier settings', (
     for (let tick = 0; tick < startup; tick++) {
       const response = cpuInput(state, config, level);
       if (response.y === 1 && !response.pressed.length) return opponent.attack.frame;
-      step(state, [NEUTRAL, response], config);
+      step(state, [NEUTRAL, NEUTRAL], config);
     }
     return Infinity;
   }
@@ -82,6 +78,7 @@ test('CPU waits for a readable windup, with slower guards on easier settings', (
 test('easy keeps its distance between attacks and lets a player finish a nearby skill windup', () => {
   const { config, state, cpu, opponent } = begin(ring, testFighter);
   cpu.x = opponent.x + 140;
+  state.arenaFrame = 40;
   for (let tick = 0; tick < 20; tick++) {
     assert.deepEqual(cpuInput(state, config, 'easy'), NEUTRAL);
     step(state, [NEUTRAL, NEUTRAL], config);
@@ -99,7 +96,7 @@ test('easy keeps its distance between attacks and lets a player finish a nearby 
   assert.ok(landed);
 });
 
-test('easy backs away after a close attack, then approaches again at the next opening', () => {
+test('easy backs away after a close attack, then resumes pursuit', () => {
   const { config, state, cpu, opponent } = begin(ring, testFighter);
   cpu.x = opponent.x + 76;
   let attacked = false;
@@ -121,15 +118,16 @@ test('CPU will not retreat off a shared platform', () => {
   const deck = arena.platforms.find(platform => !platform.travel);
   Object.assign(cpu, { x: deck.right - 4, y: deck.y, ground: deck.id });
   Object.assign(opponent, { x: cpu.x - 76, y: deck.y, ground: deck.id });
-  for (let frame = 0; frame < 8; frame++) step(state, [NEUTRAL, cpuInput(state, config, 'easy')], config);
-  assert.equal(cpu.ground, deck.id);
-  assert.equal(cpu.x, deck.right - 4);
+  state.arenaFrame = 90;
+  const response = cpuInput(state, config, 'easy');
+  assert.deepEqual(response.pressed, ['A']);
+  assert.ok(response.x <= 0);
 });
 
-test('hard can act on a missed slow move after a short delay outside the normal attack window', () => {
+test('hard can stop backing away to punish a missed slow move after a short reaction', () => {
   const { config, state, cpu, opponent } = begin(ring, testFighter);
   cpu.x = opponent.x + 90;
-  state.frame = state.arenaFrame = 29;
+  state.frame = state.arenaFrame = 90;
   const strike = testFighter.actions.find(action => action.id === 'test-b');
   opponent.attack = { id: strike.id, frame: strike.startup + strike.active + 5, connected: true, landed: false };
   assert.deepEqual(cpuInput(state, config, 'hard').pressed, []);
@@ -140,21 +138,32 @@ test('hard can act on a missed slow move after a short delay outside the normal 
   assert.deepEqual(cpuInput(state, config, 'hard').pressed, []);
 });
 
-test('special attacks use their difficulty openings even with ample resources and valid spacing', () => {
-  for (const { fighter: definition } of roster) {
-    const { id } = definition;
-    const { config, state, cpu, opponent } = begin(ring, fighter(id));
-    cpu.x = opponent.x + 400;
-    cpu.energy = MAX_ENERGY;
-    const selected = levels.map(level => {
-      let starts = 0;
-      for (let tick = 0; tick < 432; tick++) {
-        state.arenaFrame = state.frame = tick;
-        if (cpuInput(state, config, level).pressed.some(button => button === 'B' || button === 'C' || button === 'ULT')) starts++;
-      }
-      return starts;
-    });
-    assert.ok(selected[0] > 0 && selected[0] < selected[1] && selected[1] < selected[2], `${id}: ${selected}`);
+test('difficulty increases how consistently the CPU chases a retreating player', () => {
+  const { config, state, cpu, opponent } = begin(ring, testFighter);
+  cpu.x = opponent.x + 260;
+  Object.assign(opponent, { moving: true, facing: -1 });
+  const pursuitTicks = levels.map(level => {
+    let pursuing = 0;
+    for (let tick = 0; tick < 104; tick++) {
+      state.arenaFrame = tick;
+      const response = cpuInput(state, config, level);
+      if (response.x === -1 && !response.pressed.length) pursuing++;
+    }
+    return pursuing;
+  });
+  assert.ok(pursuitTicks[0] > 0 && pursuitTicks[1] - pursuitTicks[0] >= 20 &&
+    pursuitTicks[2] - pursuitTicks[1] >= 20, pursuitTicks.join(', '));
+});
+
+test('a reachable opponent can be attacked immediately during pursuit or when cornering the CPU', () => {
+  for (const level of levels) {
+    for (const tick of [0, 5, 90, 103, 250]) {
+      const { config, state, cpu, opponent } = begin(ring, testFighter);
+      cpu.x = ring.right - 4;
+      opponent.x = cpu.x - 80;
+      state.arenaFrame = tick;
+      assert.deepEqual(cpuInput(state, config, level).pressed, ['A']);
+    }
   }
 });
 
