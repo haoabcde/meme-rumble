@@ -14,19 +14,19 @@ export type CpuDifficulty = 'easy' | 'normal' | 'hard';
 const tactics = {
   easy: {
     guardAfter: 20, guardWindow: 12, confirmAfter: 0,
-    attackInterval: 156, attackWindow: 14, followUpLimit: 0,
-    holdDistance: 160, retreatDistance: 132,
-    specialInterval: 3, specialOffset: 1, pursuitWindow: 52, rushInterval: 0, sprayHold: 12
+    attackInterval: 130, attackWindow: 15, followUpLimit: 0,
+    holdDistance: 148, retreatDistance: 124,
+    specialInterval: 3, specialOffset: 1, pursuitWindow: 60, rushInterval: 0, sprayHold: 12
   },
   normal: {
     guardAfter: 14, guardWindow: 22, confirmAfter: 10,
-    attackInterval: 108, attackWindow: 14, followUpLimit: 2,
+    attackInterval: 99, attackWindow: 15, followUpLimit: 2,
     holdDistance: 119, retreatDistance: 98,
     specialInterval: 2, specialOffset: 0, pursuitWindow: 72, rushInterval: 22, sprayHold: 30
   },
   hard: {
     guardAfter: 9, guardWindow: 34, confirmAfter: 7,
-    attackInterval: 65, attackWindow: 12, followUpLimit: 3,
+    attackInterval: 63, attackWindow: 12, followUpLimit: 3,
     holdDistance: 112, retreatDistance: 92,
     specialInterval: 2, specialOffset: 0, pursuitWindow: 88, rushInterval: 20, sprayHold: 48
   }
@@ -53,16 +53,22 @@ export function cpuInput(state: MatchState, config: MatchConfig, difficulty: Cpu
   const higher = cpu.y - opponent.y;
   const beat = state.frame % 48;
   const tactic = tactics[difficulty];
-  const playerMove = difficulty === 'easy' && opponent.attack ? actionFor(config, state, 0) : undefined;
-  const playerStartingMove = Boolean(playerMove && opponent.attack &&
+  const playerMove = opponent.attack && difficulty !== 'normal' ? actionFor(config, state, 0) : undefined;
+  const playerStartingMove = Boolean(difficulty === 'easy' && playerMove && opponent.attack &&
     opponent.attack.frame < playerMove.startup + Math.min(3, playerMove.active));
   // Share attack openings across ordinary attacks and character-specific moves.
   // Navigation and defence use separate timing so a closed opening cannot strand the CPU.
   const cycle = Math.floor(state.arenaFrame / tactic.attackInterval);
   const attackBeat = state.arenaFrame % tactic.attackInterval;
   const opening = tactic.guardAfter + openingDelays[cycle % openingDelays.length];
-  const attackOpening = !playerStartingMove && attackBeat >= opening && attackBeat < opening + tactic.attackWindow;
-  const specialOpening = attackOpening && cycle % tactic.specialInterval === tactic.specialOffset;
+  const timedOpening = attackBeat >= opening && attackBeat < opening + tactic.attackWindow;
+  const punishOpening = difficulty === 'hard' && playerMove && opponent.attack && !opponent.attack.landed &&
+    distance < 155 && Math.abs(higher) < 80 && playerMove.recovery >= 14 &&
+    opponent.attack.frame >= playerMove.startup + playerMove.active + 6 &&
+    attackBeat >= opening + tactic.attackWindow &&
+    attackBeat < opening + tactic.attackWindow + 10;
+  const attackOpening = !playerStartingMove && (timedOpening || punishOpening);
+  const specialOpening = !playerStartingMove && timedOpening && cycle % tactic.specialInterval === tactic.specialOffset;
   const alternateSkill = Math.floor(cycle / tactic.specialInterval) % 2 === 1;
   const pursuing = !cpu.ground || state.arenaFrame % 96 < tactic.pursuitWindow;
   // Outside an attack window, stand off and take a step back when crowded.
@@ -111,7 +117,8 @@ export function cpuInput(state: MatchState, config: MatchConfig, difficulty: Cpu
   if (state.freeze) return NEUTRAL;
   if (opponent.recovery) return { x: retreat || distance > 240 ? footwork : 0, y: 0, pressed: [] };
   if (cpu.dash) return NEUTRAL;
-  const threat = opponent.attack && opponent.attack.frame >= tactic.guardAfter && distance < 145 && Math.abs(higher) < 95;
+  const threat = !punishOpening && opponent.attack && opponent.attack.frame >= tactic.guardAfter &&
+    distance < 145 && Math.abs(higher) < 95;
   if (threat && cpu.ground && beat < tactic.guardWindow) {
     return { x: direction, y: 1, pressed: [] };
   }

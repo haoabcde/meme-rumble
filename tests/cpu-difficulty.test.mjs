@@ -126,6 +126,20 @@ test('CPU will not retreat off a shared platform', () => {
   assert.equal(cpu.x, deck.right - 4);
 });
 
+test('hard can act on a missed slow move after a short delay outside the normal attack window', () => {
+  const { config, state, cpu, opponent } = begin(ring, testFighter);
+  cpu.x = opponent.x + 90;
+  state.frame = state.arenaFrame = 29;
+  const strike = testFighter.actions.find(action => action.id === 'test-b');
+  opponent.attack = { id: strike.id, frame: strike.startup + strike.active + 5, connected: true, landed: false };
+  assert.deepEqual(cpuInput(state, config, 'hard').pressed, []);
+  opponent.attack.frame++;
+  assert.deepEqual(cpuInput(state, config, 'normal').pressed, []);
+  assert.deepEqual(cpuInput(state, config, 'hard').pressed, ['A']);
+  opponent.attack.landed = true;
+  assert.deepEqual(cpuInput(state, config, 'hard').pressed, []);
+});
+
 test('special attacks use their difficulty openings even with ample resources and valid spacing', () => {
   for (const { fighter: definition } of roster) {
     const { id } = definition;
