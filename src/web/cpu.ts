@@ -1,5 +1,6 @@
 import { bananaActionIds } from '../content/fighters/banana.js';
 import { frogPowered, FROG_RULES } from '../core/frog-kit.js';
+import { platformAt } from '../core/terrain.js';
 import { turretBoosted } from '../core/turret.js';
 import { isAttack, MAX_TEARS, TEAR_UNITS_PER_POINT } from '../core/types.js';
 import { NEUTRAL, type Axis, type InputFrame, type MatchConfig, type MatchState } from '../core/types.js';
@@ -14,21 +15,34 @@ const tactics = {
   easy: {
     guardAfter: 20, guardWindow: 12, confirmAfter: 0,
     attackInterval: 156, attackWindow: 14, followUpLimit: 0,
+    holdDistance: 160, retreatDistance: 132,
     specialInterval: 3, specialOffset: 1, pursuitWindow: 52, rushInterval: 0, sprayHold: 12
   },
   normal: {
     guardAfter: 14, guardWindow: 22, confirmAfter: 10,
     attackInterval: 108, attackWindow: 14, followUpLimit: 2,
-    specialInterval: 2, specialOffset: 0, pursuitWindow: 72, rushInterval: 24, sprayHold: 30
+    holdDistance: 119, retreatDistance: 98,
+    specialInterval: 2, specialOffset: 0, pursuitWindow: 72, rushInterval: 22, sprayHold: 30
   },
   hard: {
     guardAfter: 9, guardWindow: 34, confirmAfter: 7,
     attackInterval: 65, attackWindow: 12, followUpLimit: 3,
+    holdDistance: 112, retreatDistance: 92,
     specialInterval: 2, specialOffset: 0, pursuitWindow: 88, rushInterval: 20, sprayHold: 48
   }
 } as const;
 
 const openingDelays = [0, 7, 3, 11] as const;
+
+function canStepBack(state: MatchState, config: MatchConfig, direction: Axis) {
+  const [opponent, cpu] = state.fighters;
+  if (!direction || !cpu.ground || cpu.ground !== opponent.ground) return false;
+  const { arena } = config;
+  const platform = arena.platforms.find(deck => deck.id === cpu.ground);
+  const support = platform ? platformAt(platform, state.arenaFrame) : arena;
+  const nextX = cpu.x - direction * (config.fighters[1].run + 16);
+  return nextX >= support.left && nextX <= support.right;
+}
 
 export function cpuInput(state: MatchState, config: MatchConfig, difficulty: CpuDifficulty = 'normal'): InputFrame {
   if (state.phase !== 'fight' || state.cutIn || state.timeStop || state.summon?.phase === 'cut-in') return NEUTRAL;
@@ -51,8 +65,16 @@ export function cpuInput(state: MatchState, config: MatchConfig, difficulty: Cpu
   const specialOpening = attackOpening && cycle % tactic.specialInterval === tactic.specialOffset;
   const alternateSkill = Math.floor(cycle / tactic.specialInterval) % 2 === 1;
   const pursuing = !cpu.ground || state.arenaFrame % 96 < tactic.pursuitWindow;
-  const approachDistance = difficulty === 'easy' && !attackOpening ? 155 : 76;
-  const advance = (pursuing || distance > 320) && distance > approachDistance ? direction : 0;
+  // Outside an attack window, stand off and take a step back when crowded.
+  // The gap between the approach and retreat distances prevents shuffling in place.
+  const sameSurface = Boolean(cpu.ground && cpu.ground === opponent.ground);
+  const approachDistance = attackOpening || !sameSurface ? 76 : tactic.holdDistance;
+  const advance = (pursuing || attackOpening || distance > 320) && distance > approachDistance ? direction : 0;
+  const afterOpening = attackBeat >= opening + tactic.attackWindow && attackBeat < opening + tactic.attackWindow + 36;
+  const retreatDistance = afterOpening ? tactic.holdDistance - 8 : tactic.retreatDistance;
+  const retreat = !attackOpening && !playerStartingMove && distance < retreatDistance &&
+    canStepBack(state, config, direction);
+  const footwork = retreat ? toward(opponent.x, cpu.x) : advance;
   const { id, actions, airDash, airJump } = config.fighters[1];
 
   const tears = (cpu.tearUnits ?? 0) / TEAR_UNITS_PER_POINT;
@@ -87,7 +109,7 @@ export function cpuInput(state: MatchState, config: MatchConfig, difficulty: Cpu
     return next ? { x: direction, y: next.direction === 'up' ? -1 : 0, pressed: [next.slot] } : NEUTRAL;
   }
   if (state.freeze) return NEUTRAL;
-  if (opponent.recovery) return distance > 134 ? { x: advance, y: 0, pressed: [] } : NEUTRAL;
+  if (opponent.recovery) return { x: retreat || distance > 240 ? footwork : 0, y: 0, pressed: [] };
   if (cpu.dash) return NEUTRAL;
   const threat = opponent.attack && opponent.attack.frame >= tactic.guardAfter && distance < 145 && Math.abs(higher) < 95;
   if (threat && cpu.ground && beat < tactic.guardWindow) {
@@ -107,7 +129,8 @@ export function cpuInput(state: MatchState, config: MatchConfig, difficulty: Cpu
     if (cpu.ground && alternateSkill && (cpu.whaleMana ?? 0) >= 20 && distance >= 195 && distance < 550 && Math.abs(higher) < 100) {
       return { x: direction, y: 0, pressed: ['C'] };
     }
-    if (distance >= 65 && distance <= 455 && Math.abs(higher) < 90) {
+    const riceRange = difficulty === 'easy' || alternateSkill ? 65 : 130;
+    if (distance >= riceRange && distance <= 455 && Math.abs(higher) < 90) {
       return { x: direction, y: 0, pressed: ['B'] };
     }
   }
@@ -160,7 +183,9 @@ export function cpuInput(state: MatchState, config: MatchConfig, difficulty: Cpu
     if (!cpu.ground && (cpu.joAwakened || tears >= 10) && distance >= 110 && distance < 310 && higher < 40 && higher > -200) {
       return { x: direction, y: 0, pressed: ['B'] };
     }
-    if (cpu.ground && (cpu.joAwakened || tears >= 16) && Math.abs(higher) < 54 && distance >= 60 && distance <= sprayReach - 8) {
+    const sprayOpening = difficulty !== 'easy' || alternateSkill || distance >= 220;
+    if (sprayOpening && cpu.ground && (cpu.joAwakened || tears >= 16) &&
+        Math.abs(higher) < 54 && distance >= 60 && distance <= sprayReach - 8) {
       return { x: direction, y: 0, pressed: ['B'], held: ['B'] };
     }
   }
@@ -193,5 +218,5 @@ export function cpuInput(state: MatchState, config: MatchConfig, difficulty: Cpu
   if (attackOpening && cpu.ground && distance < 113 && Math.abs(higher) < 87) {
     return { x: direction, y: 0, pressed: ['A'] };
   }
-  return { x: advance, y: 0, pressed: [] };
+  return { x: footwork, y: 0, pressed: [] };
 }

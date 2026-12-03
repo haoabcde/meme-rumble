@@ -99,6 +99,33 @@ test('easy keeps its distance between attacks and lets a player finish a nearby 
   assert.ok(landed);
 });
 
+test('easy backs away after a close attack, then approaches again at the next opening', () => {
+  const { config, state, cpu, opponent } = begin(ring, testFighter);
+  cpu.x = opponent.x + 76;
+  let attacked = false;
+  let backedOff = false;
+  let approachedAgain = false;
+  for (let frame = 0; frame < 210; frame++) {
+    const response = cpuInput(state, config, 'easy');
+    if (attacked && response.x === 1 && !response.pressed.length) backedOff = true;
+    if (backedOff && response.x === -1 && !response.pressed.length) approachedAgain = true;
+    step(state, [NEUTRAL, response], config);
+    attacked ||= Boolean(cpu.attack);
+  }
+  assert.ok(attacked && backedOff && approachedAgain);
+});
+
+test('CPU will not retreat off a shared platform', () => {
+  const arena = arenas.find(stage => stage.id === 'dorm-roof');
+  const { config, state, cpu, opponent } = begin(arena, testFighter);
+  const deck = arena.platforms.find(platform => !platform.travel);
+  Object.assign(cpu, { x: deck.right - 4, y: deck.y, ground: deck.id });
+  Object.assign(opponent, { x: cpu.x - 76, y: deck.y, ground: deck.id });
+  for (let frame = 0; frame < 8; frame++) step(state, [NEUTRAL, cpuInput(state, config, 'easy')], config);
+  assert.equal(cpu.ground, deck.id);
+  assert.equal(cpu.x, deck.right - 4);
+});
+
 test('special attacks use their difficulty openings even with ample resources and valid spacing', () => {
   for (const { fighter: definition } of roster) {
     const { id } = definition;
